@@ -18,6 +18,17 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+st.markdown(
+    """
+    <style>
+        .block-container, div[data-testid="stMainBlockContainer"] {
+            padding-top: 3.8rem !important;
+            padding-bottom: 2rem !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 def get_base64_image(image_path):
     if os.path.exists(image_path):
@@ -553,27 +564,7 @@ st.markdown("""
 # ==============================================================================
 # 3. CINTILLO INSTITUCIONAL OFICIAL
 # ==============================================================================
-st.markdown("""
-<div class="vit-cintillo-wrapper">
-    <div class="vit-cintillo-tricolor">
-        <span class="tri-yellow"></span>
-        <span class="tri-blue"></span>
-        <span class="tri-red"></span>
-    </div>
-    <div class="vit-cintillo-body">
-        <div class="entity-badge">
-            <span>REPÚBLICA BOLIVARIANA DE VENEZUELA</span>
-            <span>•</span>
-            <span>MINISTERIO DEL PODER POPULAR PARA INDUSTRIAS Y PRODUCCIÓN NACIONAL</span>
-            <span>•</span>
-            <strong style="color: #0B2545;">VENEZOLANA DE INDUSTRIA TECNOLÓGICA, C.A.</strong>
-        </div>
-        <div class="soberania-tag">
-            INDUSTRIA & SOBERANÍA TECNOLÓGICA
-        </div>
-    </div>
-</div>
-""", unsafe_allow_html=True)
+
 
 # ==============================================================================
 # 4. BANNER HERO CORPORATIVO VIT
@@ -591,15 +582,6 @@ st.markdown(f"""
                 <span class="tag-pill">VIT-OS QA v2.5</span>
                 <span class="tag-pill">NORMA WCAG 2.1 AA</span>
             </div>
-        </div>
-    </div>
-    <div class="vit-hero-right">
-        <div class="vit-system-pill">
-            <span class="pulse-indicator"></span>
-            <span>ESTACIÓN DE AUDITORÍA ACTIVA</span>
-        </div>
-        <div class="vit-hero-meta">
-            Planta Paraguaná • ZONFIPCA
         </div>
     </div>
 </div>
@@ -631,42 +613,6 @@ with st.sidebar:
     <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-left: 4px solid #1D4ED8; border-radius: 6px; padding: 10px 12px; margin-top: 6px; font-size: 0.8rem;">
         <span style="color: #64748B; font-weight: 600;">ENDPOINT MONITOREADO:</span><br>
         <code style="color: #0B2545; font-size: 0.75rem; word-break: break-all;">{target_url}</code>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div class="vit-sidebar-specs">
-        <div style="font-weight: 700; color: #0B2545; margin-bottom: 6px; font-size: 0.8rem;">
-            📋 FICHA DE LABORATORIO
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Empresa:</span>
-            <span class="spec-val">VIT, C.A.</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">RIF:</span>
-            <span class="spec-val">G-20006767-4</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Ubicación:</span>
-            <span class="spec-val">Punto Fijo, Falcón</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Framework Backend:</span>
-            <span class="spec-val">Laravel 11</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Motor DB:</span>
-            <span class="spec-val">PostgreSQL</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Pruebas E2E:</span>
-            <span class="spec-val">Playwright</span>
-        </div>
-        <div class="spec-row">
-            <span class="spec-label">Contratos API:</span>
-            <span class="spec-val">Pact v4.1</span>
-        </div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -1016,9 +962,6 @@ st.markdown("""
                 "Innovación y soberanía con talento venezolano"
             </div>
         </div>
-    </div>
-    <div class="vit-footer-copy">
-        Documento y aplicativo para uso técnico interno y evaluación de pasantías académicas en aseguramiento de calidad de software.
     </div>
 </div>
 """, unsafe_allow_html=True)
