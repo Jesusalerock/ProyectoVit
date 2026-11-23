@@ -1,0 +1,100 @@
+{
+    "fecha_ejecucion": "2026-11-20 10:29:27",
+    "url_objetivo": "http://127.0.0.1:8000/qa-sandbox",
+    "conjuntos_reglas_aplicados": [
+        "WCAG 2.1 (Nivel AA) - Ampliado (1.1.1, 1.3.1, 1.4.3, 4.1.2)",
+        "Análisis de Mantenibilidad de Código (Modularización)",
+        "Automatización de Formularios (Faker)",
+        "VIT Design System (Standby)"
+    ],
+    "modulo_auditoria": "SISTEMA AUTOMATIZADO DE CONTROL DE CALIDAD - VIT",
+    "resumen_ejecucion": {
+        "contrato_api_pact": "PASS",
+        "integracion_postgresql": "PASS",
+        "archivos_fuente_analizados": 56,
+        "lineas_codigo_totales": 4008,
+        "elementos_dom_auditados": 22,
+        "elementos_pass": 19,
+        "elementos_fail_o_warning": 5
+    },
+    "integracion_backend": {
+        "contrato_api_pact": {
+            "estado": "PASS",
+            "endpoint": "http://127.0.0.1:8000/qa-sandbox/api/users/1",
+            "razon": "El contrato de la API se cumple correctamente (Estructura JSON válida)."
+        },
+        "integracion_postgresql": {
+            "estado": "PASS",
+            "endpoint": "http://127.0.0.1:8000/qa-sandbox/api/db-check",
+            "razon": "Conexión a base de datos activa y consultas SQL ejecutadas sin errores."
+        }
+    },
+    "automatizacion_faker": {
+        "estado": "PASS",
+        "modulo": "Faker Data Generator",
+        "campos_evaluados": 5,
+        "payload_inyectado": {
+            "nombre": "Ángel Tello",
+            "email": "eulaliapintor@example.net",
+            "telefono": "0424-356-4679",
+            "cedula": "V-29594436",
+            "comentario": "Ya recursos temas del encuentra."
+        }
+    },
+    "fallos_accesibilidad": [
+        {
+            "criterio": "WCAG 1.4.3 (Contraste)",
+            "elemento": "SPAN: [FAIL WCAG 1.4.3] Texto con contraste gris claro (Ratio 2.6:",
+            "selector": "span",
+            "ratio_medido": "2.52:1",
+            "ratio_requerido": "4.5:1",
+            "estado": "FAIL",
+            "severidad": "CRITICAL",
+            "sugerencia": "Aumentar relación de contraste entre el texto y el fondo a un mínimo de 4.5:1."
+        },
+        {
+            "criterio": "WCAG 1.1.1 (Contenido No Textual)",
+            "elemento": "IMG: 150",
+            "selector": "img[src*='https://via.placeholder.com/15']",
+            "ratio_medido": "N/A",
+            "ratio_requerido": "Atributo alt presente",
+            "estado": "FAIL",
+            "severidad": "CRITICAL",
+            "sugerencia": "Agregar atributo 'alt' a la etiqueta <img> para lectores de pantalla."
+        },
+        {
+            "criterio": "WCAG 1.3.1 / 4.1.2 (Etiquetas de Formulario)",
+            "elemento": "INPUT [type='text']",
+            "selector": "input#campo_sin_label",
+            "ratio_medido": "N/A",
+            "ratio_requerido": "<label> o aria-label vinculado",
+            "estado": "FAIL",
+            "severidad": "HIGH",
+            "sugerencia": "Asociar un elemento <label for='...'> o incluir atributo 'aria-label' en el campo."
+        },
+        {
+            "criterio": "Mantenibilidad (Modularización)",
+            "elemento": "Archivo: generate_qa_report.py",
+            "selector": "generate_qa_report.py",
+            "ratio_medido": "556 líneas",
+            "ratio_requerido": "<= 300 líneas",
+            "estado": "WARNING",
+            "severidad": "MEDIUM",
+            "sugerencia": "El archivo supera las 300 líneas de código (556 líneas efectivas)."
+        },
+        {
+            "criterio": "Mantenibilidad (Modularización)",
+            "elemento": "Archivo: dashboard.py",
+            "selector": "dashboard.py",
+            "ratio_medido": "864 líneas",
+            "ratio_requerido": "<= 300 líneas",
+            "estado": "WARNING",
+            "severidad": "MEDIUM",
+            "sugerencia": "El archivo supera las 300 líneas de código (864 líneas efectivas)."
+        }
+    ],
+    "evidencias": {
+        "captura_antes": "tests/screenshots/1_antes_faker.png",
+        "captura_despues": "tests/screenshots/2_despues_faker.png"
+    }
+}

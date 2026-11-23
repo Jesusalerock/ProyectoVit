@@ -1,0 +1,15 @@
+{
+    "api_contracts": [
+        {
+            "endpoint": "/qa-sandbox/api/users/1",
+            "required_fields": [
+                "id",
+                "nombre",
+                "email"
+            ]
+        }
+    ],
+    "db_check": {
+        "endpoint": "/qa-sandbox/api/db-check"
+    }
+}
