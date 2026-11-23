@@ -25,6 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/reports
+/tests/screenshots
 
 # Python & Virtual Environments
 .venv/

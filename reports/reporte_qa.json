@@ -1,5 +1,5 @@
 {
-    "fecha_ejecucion": "2026-11-20 10:29:27",
+    "fecha_ejecucion": "2026-11-23 11:29:17",
     "url_objetivo": "http://127.0.0.1:8000/qa-sandbox",
     "conjuntos_reglas_aplicados": [
         "WCAG 2.1 (Nivel AA) - Ampliado (1.1.1, 1.3.1, 1.4.3, 4.1.2)",
@@ -12,7 +12,7 @@
         "contrato_api_pact": "PASS",
         "integracion_postgresql": "PASS",
         "archivos_fuente_analizados": 56,
-        "lineas_codigo_totales": 4008,
+        "lineas_codigo_totales": 3951,
         "elementos_dom_auditados": 22,
         "elementos_pass": 19,
         "elementos_fail_o_warning": 5
@@ -34,11 +34,11 @@
         "modulo": "Faker Data Generator",
         "campos_evaluados": 5,
         "payload_inyectado": {
-            "nombre": "Ángel Tello",
-            "email": "eulaliapintor@example.net",
-            "telefono": "0424-356-4679",
-            "cedula": "V-29594436",
-            "comentario": "Ya recursos temas del encuentra."
+            "nombre": "Esteban Sarmiento",
+            "email": "gloriagoni@example.org",
+            "telefono": "0424-337-2436",
+            "cedula": "V-20953096",
+            "comentario": "Julio derecho adelante claro. Hacer alto programas."
         }
     },
     "fallos_accesibilidad": [
@@ -86,11 +86,11 @@
             "criterio": "Mantenibilidad (Modularización)",
             "elemento": "Archivo: dashboard.py",
             "selector": "dashboard.py",
-            "ratio_medido": "864 líneas",
+            "ratio_medido": "807 líneas",
             "ratio_requerido": "<= 300 líneas",
             "estado": "WARNING",
             "severidad": "MEDIUM",
-            "sugerencia": "El archivo supera las 300 líneas de código (864 líneas efectivas)."
+            "sugerencia": "El archivo supera las 300 líneas de código (807 líneas efectivas)."
         }
     ],
     "evidencias": {
