@@ -1,0 +1,391 @@
+/* ==============================================================================
+   VIT DESIGN SYSTEM - MODO OSCURO (HIGH-TECH INDUSTRIAL DARK THEME)
+   ============================================================================== */
+
+:root {
+    --vit-red: #EF4444;
+    --vit-red-dark: #B91C1C;
+    --vit-red-light: rgba(239, 68, 68, 0.2);
+    --vit-navy: #38BDF8;
+    --vit-navy-light: #60A5FA;
+    --vit-navy-dark: #0A0F1D;
+    --vit-blue: #3B82F6;
+    --vit-gray-bg: #0A0F1D;
+    --vit-card-bg: #131E32;
+    --vit-card-border: #1E293B;
+    --vit-text-main: #F8FAFC;
+    --vit-text-muted: #94A3B8;
+    --vit-green: #34D399;
+    --vit-green-light: rgba(16, 185, 129, 0.2);
+    --vit-amber: #FBBF24;
+    --vit-amber-light: rgba(245, 158, 11, 0.2);
+}
+
+/* 1. Fondo principal del canvas y texto base */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background-color: #0A0F1D !important;
+    color: #F8FAFC !important;
+}
+
+/* Texto general de Streamlit (labels, markdown, párrafos) */
+.stApp p, .stApp span, .stApp label, .stApp div,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+[data-testid="stMarkdownContainer"],
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] span,
+[data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] h5 {
+    color: #E2E8F0 !important;
+}
+
+/* 2. Barra Lateral (Sidebar) */
+section[data-testid="stSidebar"] {
+    background-color: #0D1527 !important;
+    border-right: 1px solid #1E293B !important;
+}
+
+section[data-testid="stSidebar"] * {
+    color: #E2E8F0;
+}
+
+.vit-sidebar-header {
+    background: linear-gradient(180deg, #131E32 0%, #0D1527 100%) !important;
+    border: 1px solid #1E293B !important;
+    border-top: 4px solid #EF4444 !important;
+}
+
+.vit-sidebar-header .title {
+    color: #F8FAFC !important;
+}
+
+.vit-sidebar-header .desc {
+    color: #94A3B8 !important;
+}
+
+.vit-sidebar-specs {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    color: #CBD5E1 !important;
+}
+
+.vit-sidebar-specs .spec-row {
+    border-bottom: 1px dashed #1E293B !important;
+}
+
+.vit-sidebar-specs .spec-label {
+    color: #94A3B8 !important;
+}
+
+.vit-sidebar-specs .spec-val {
+    color: #38BDF8 !important;
+}
+
+.vit-specs-title {
+    color: #F8FAFC !important;
+}
+
+.vit-sidebar-url-card {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    border-left: 4px solid #3B82F6 !important;
+}
+
+.vit-url-label {
+    color: #94A3B8 !important;
+}
+
+.vit-url-code {
+    color: #60A5FA !important;
+}
+
+.vit-url-hint {
+    color: #64748B !important;
+}
+
+/* 3. Cintillo Institucional */
+.vit-cintillo-wrapper {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+.vit-cintillo-body {
+    background: linear-gradient(90deg, #131E32 0%, #0D1527 100%) !important;
+    color: #E2E8F0 !important;
+}
+
+.vit-cintillo-body .entity-badge,
+.vit-cintillo-body .entity-badge span {
+    color: #CBD5E1 !important;
+}
+
+.vit-entity-name {
+    color: #60A5FA !important;
+}
+
+.vit-cintillo-body .soberania-tag {
+    background-color: rgba(239, 68, 68, 0.2) !important;
+    color: #FCA5A5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.4) !important;
+}
+
+/* 4. Hero Card */
+.vit-hero-card {
+    background: linear-gradient(135deg, #09172A 0%, #0F294D 60%, #060D18 100%) !important;
+    border-left: 6px solid #EF4444 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
+}
+
+.vit-hero-card h1,
+.vit-hero-card span,
+.vit-hero-card div {
+    color: inherit !important;
+}
+
+/* 5. Clases semánticas de texto - Tarjetas de Sección */
+.vit-section-card {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    border-radius: 8px !important;
+    padding: 14px 18px !important;
+    margin-bottom: 16px !important;
+    color: #F8FAFC !important;
+}
+
+.vit-section-title {
+    color: #F8FAFC !important;
+}
+
+.vit-section-desc {
+    color: #94A3B8 !important;
+}
+
+/* 6. Tarjetas KPI de Telemetría */
+.kpi-card {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+.kpi-title span {
+    color: #94A3B8 !important;
+}
+
+.kpi-value {
+    color: #F8FAFC !important;
+}
+
+.kpi-desc {
+    color: #64748B !important;
+}
+
+.kpi-badge-pass {
+    background-color: rgba(16, 185, 129, 0.15) !important;
+    color: #34D399 !important;
+    border: 1px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+.kpi-badge-fail {
+    background-color: rgba(239, 68, 68, 0.15) !important;
+    color: #F87171 !important;
+    border: 1px solid rgba(239, 68, 68, 0.3) !important;
+}
+
+.kpi-badge-info {
+    background-color: rgba(59, 130, 246, 0.15) !important;
+    color: #60A5FA !important;
+    border: 1px solid rgba(59, 130, 246, 0.3) !important;
+}
+
+.kpi-badge-warning {
+    background-color: rgba(245, 158, 11, 0.15) !important;
+    color: #FBBF24 !important;
+    border: 1px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+/* 7. Pestañas de Navegación */
+.stTabs [data-baseweb="tab-list"] {
+    background-color: #0D1527 !important;
+    border: 1px solid #1E293B !important;
+}
+
+.stTabs [data-baseweb="tab"] {
+    color: #94A3B8 !important;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: #F8FAFC !important;
+}
+
+.stTabs [aria-selected="true"] {
+    background-color: #1E293B !important;
+    color: #EF4444 !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* 8. Botones Industriales */
+div.stButton > button:first-child {
+    background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%) !important;
+    border: 1px solid #334155 !important;
+    color: #F8FAFC !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+}
+
+div.stButton > button:first-child:hover {
+    background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%) !important;
+    border-color: #DC2626 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
+}
+
+/* 9. Entradas de Texto, Selectores y Formularios */
+div[data-baseweb="input"] {
+    background-color: #0F172A !important;
+    border: 1px solid #334155 !important;
+    border-radius: 6px !important;
+}
+
+div[data-baseweb="input"] input {
+    color: #F8FAFC !important;
+}
+
+div[data-baseweb="input"]:focus-within {
+    border-color: #EF4444 !important;
+}
+
+textarea {
+    background-color: #0F172A !important;
+    color: #E2E8F0 !important;
+    border: 1px solid #334155 !important;
+}
+
+/* Labels de los inputs */
+.stTextInput > label,
+.stSelectbox > label,
+.stTextArea > label,
+.stNumberInput > label {
+    color: #CBD5E1 !important;
+}
+
+/* Captions / helpers */
+.stCaption, div[data-testid="stCaptionContainer"] {
+    color: #64748B !important;
+}
+
+/* 10. Bloques de Código y Consola Terminal */
+.vit-terminal-header {
+    background-color: #0F172A !important;
+    border-color: #1E293B !important;
+}
+
+pre, code {
+    background-color: #0F172A !important;
+    color: #E2E8F0 !important;
+}
+
+/* 11. Tarjeta de Conformidad (Tab 2) */
+.vit-compliance-card {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    border-radius: 8px !important;
+    padding: 18px !important;
+    text-align: center !important;
+}
+
+.vit-compliance-label {
+    color: #94A3B8 !important;
+}
+
+.vit-compliance-criteria {
+    color: #64748B !important;
+}
+
+/* 12. Evidencias Fotográficas */
+.vit-evidence-card {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+}
+
+.vit-evidence-badge {
+    background-color: #1E3A8A !important;
+    color: #FFFFFF !important;
+}
+
+/* 13. Expander de Streamlit */
+div[data-testid="stExpander"] {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    border-radius: 8px !important;
+}
+
+div[data-testid="stExpander"] details summary {
+    color: #F8FAFC !important;
+}
+
+/* 14. Footer Corporativo */
+.vit-footer {
+    border-top: 2px solid #1E293B !important;
+    color: #94A3B8 !important;
+}
+
+.vit-footer div, .vit-footer strong {
+    color: #94A3B8 !important;
+}
+
+.vit-footer-title {
+    color: #38BDF8 !important;
+}
+
+.vit-footer-subtitle {
+    color: #60A5FA !important;
+    font-weight: 700 !important;
+}
+
+.vit-footer-slogan {
+    color: #F87171 !important;
+    font-weight: 600 !important;
+}
+
+/* 15. DataFrame / Tablas */
+div[data-testid="stDataFrame"],
+div[data-testid="stTable"] {
+    background-color: #131E32 !important;
+}
+
+/* 16. Toggle y Switch */
+div[data-testid="stToggle"] label span {
+    color: #E2E8F0 !important;
+}
+
+/* 17. Separadores horizontales */
+hr {
+    border-color: #1E293B !important;
+}
+
+/* 18. Selectbox dropdown */
+div[data-baseweb="select"] {
+    background-color: #0F172A !important;
+}
+
+div[data-baseweb="select"] > div {
+    background-color: #0F172A !important;
+    border-color: #334155 !important;
+    color: #F8FAFC !important;
+}
+
+/* 19. Metric elements */
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
+    color: #F8FAFC !important;
+}
+
+/* 20. Alertas de Streamlit (success, info, warning, error) ajuste de legibilidad */
+div[data-testid="stAlert"] {
+    border-radius: 6px !important;
+}

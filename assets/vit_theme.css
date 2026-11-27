@@ -518,3 +518,102 @@
         border-top: 1px solid #F1F5F9;
         padding-top: 8px;
     }
+
+    .vit-footer-subtitle {
+        font-weight: 700;
+        color: var(--vit-navy);
+    }
+
+    .vit-footer-slogan {
+        color: var(--vit-red);
+        font-weight: 600;
+        margin-top: 4px;
+    }
+
+    /* --- CLASES SEMÁNTICAS PARA TEXTO (evitar inline styles) --- */
+    .vit-entity-name {
+        color: var(--vit-navy);
+    }
+
+    .vit-section-title {
+        font-weight: 700;
+        color: var(--vit-navy);
+        font-size: 0.95rem;
+    }
+
+    .vit-section-desc {
+        color: var(--vit-text-muted);
+        font-size: 0.8rem;
+        margin-top: 2px;
+    }
+
+    .vit-specs-title {
+        font-weight: 700;
+        color: var(--vit-navy);
+        margin-bottom: 6px;
+        font-size: 0.8rem;
+    }
+
+    .vit-url-label {
+        color: var(--vit-text-muted);
+        font-weight: 600;
+    }
+
+    .vit-url-code {
+        color: var(--vit-navy);
+        font-size: 0.75rem;
+        word-break: break-all;
+    }
+
+    .vit-url-hint {
+        color: #94A3B8;
+        font-size: 0.7rem;
+        margin-top: 4px;
+    }
+
+    .vit-compliance-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--vit-text-muted);
+        text-transform: uppercase;
+    }
+
+    .vit-compliance-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        font-family: 'JetBrains Mono', monospace;
+        margin: 8px 0;
+    }
+
+    .vit-compliance-criteria {
+        font-size: 0.72rem;
+        color: #94A3B8;
+        margin-top: 10px;
+    }
+
+/* --- TARJETAS MODULARES REUTILIZABLES --- */
+.vit-section-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+}
+
+.vit-sidebar-url-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #1D4ED8;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 0.8rem;
+}
+
+.vit-compliance-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 18px;
+    text-align: center;
+}

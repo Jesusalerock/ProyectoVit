@@ -51,7 +51,12 @@ except Exception as e:
     FAKER_ERROR_MSG = f"{type(e).__name__}: {str(e)}"
 
 # 1. NORMALIZACIÓN DE LA URL OBJETIVO
-raw_url = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8000'
+_init_cfg = load_config()
+if len(sys.argv) > 1:
+    raw_url = sys.argv[1]
+else:
+    raw_url = _init_cfg.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
+
 if not raw_url.startswith(('http://', 'https://')):
     target_url = f"http://{raw_url}"
 else:
@@ -99,7 +104,14 @@ def analyze_source_code_metrics(root_dir):
 
     IGNORED_DIRS = {
         '.venv', 'venv', 'node_modules', 'vendor', '.git', 
-        'storage', 'public/build', 'dist', 'reports', '__pycache__'
+        'storage', 'public/build', 'dist', 'reports', '__pycache__',
+        'tests', 'wcag_audits', 'assets', '.gemini', '.pytest_cache', 'cache'
+    }
+
+    # Herramientas del entorno de pruebas y dashboard que no forman parte del código auditado
+    IGNORED_FILES = {
+        'generate_qa_report.py', 'dashboard.py', 'config_editor.py',
+        'take_screenshot.py', 'test.py'
     }
 
     try:
@@ -107,6 +119,8 @@ def analyze_source_code_metrics(root_dir):
             dirs[:] = [d for d in dirs if d not in IGNORED_DIRS]
 
             for file in files:
+                if file in IGNORED_FILES:
+                    continue
                 if file.endswith(ALLOWED_EXTENSIONS):
                     file_path = os.path.join(root, file)
                     total_files += 1
@@ -589,9 +603,14 @@ if __name__ == '__main__':
             config = {}
 
     if len(sys.argv) > 1:
-        target_url = sys.argv[1]
+        raw_url = sys.argv[1]
     else:
-        target_url = config.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
+        raw_url = config.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
+
+    if not raw_url.startswith(('http://', 'https://')):
+        target_url = f"http://{raw_url}"
+    else:
+        target_url = raw_url
 
     try:
         is_local = "127.0.0.1" in target_url or "localhost" in target_url
