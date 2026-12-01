@@ -593,16 +593,16 @@
 
 /* --- TARJETAS MODULARES REUTILIZABLES --- */
 .vit-section-card {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background-color: var(--vit-card-bg, #FFFFFF);
+    border: 1px solid var(--vit-card-border, #E2E8F0);
     border-radius: 8px;
     padding: 14px 18px;
     margin-bottom: 16px;
 }
 
 .vit-sidebar-url-card {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background-color: var(--vit-card-bg, #FFFFFF);
+    border: 1px solid var(--vit-card-border, #E2E8F0);
     border-left: 4px solid #1D4ED8;
     border-radius: 6px;
     padding: 10px 12px;
@@ -611,8 +611,8 @@
 }
 
 .vit-compliance-card {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    background-color: var(--vit-card-bg, #FFFFFF);
+    border: 1px solid var(--vit-card-border, #E2E8F0);
     border-radius: 8px;
     padding: 18px;
     text-align: center;

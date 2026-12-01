@@ -46,26 +46,14 @@ active_config = load_json_config("qa.config.json")
 target_url = active_config.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
 
 # 3. Cintillo institucional y Hero Banner
-cintillo_html = (
-    '<div class="vit-cintillo-wrapper"><div class="vit-cintillo-tricolor">'
-    '<span class="tri-yellow"></span><span class="tri-blue"></span><span class="tri-red"></span></div>'
-    '<div class="vit-cintillo-body"><div class="entity-badge">'
-    '<span>REPÚBLICA BOLIVARIANA DE VENEZUELA</span><span>•</span>'
-    '<span>MINISTERIO DEL PODER POPULAR PARA INDUSTRIAS Y PRODUCCIÓN NACIONAL</span><span>•</span>'
-    '<strong class="vit-entity-name">VENEZOLANA DE INDUSTRIA TECNOLÓGICA, C.A.</strong></div>'
-    '<div class="soberania-tag">INDUSTRIA & SOBERANÍA TECNOLÓGICA</div></div></div>'
-)
-st.markdown(cintillo_html, unsafe_allow_html=True)
+
 
 hero_html = (
     f'<div class="vit-hero-card"><div class="vit-hero-left">'
     f'<div class="vit-logo-badge"><img src="data:image/png;base64,{active_logo_b64}" alt="Logo Oficial VIT" class="vit-logo-img" /></div>'
-    f'<div class="vit-hero-titles"><h1>Suite Automatizada de Aseguramiento de Calidad (QA)</h1>'
+    f'<div class="vit-hero-titles"><h1>Suite Automatizada de Control de Calidad (QA)</h1>'
     f'<div class="subtitle"><span>Ecosistema de Verificación y Certificación de Software</span>'
     f'<span class="tag-pill">VIT-OS QA v2.5</span><span class="tag-pill">NORMA WCAG 2.1 AA</span></div></div></div>'
-    f'<div class="vit-hero-right"><div class="vit-system-pill"><span class="pulse-indicator"></span>'
-    f'<span>ESTACIÓN DE AUDITORÍA ACTIVA</span></div>'
-    f'<div class="vit-hero-meta">Planta Paraguaná • ZONFIPCA</div></div></div>'
 )
 st.markdown(hero_html, unsafe_allow_html=True)
 
@@ -77,7 +65,7 @@ with st.sidebar:
             <img src="data:image/png;base64,{active_logo_b64}" alt="Logo Oficial VIT" style="height: 34px; width: auto; object-fit: contain;" />
         </div>
         <div class="title">Estación Central de Control</div>
-        <div class="desc">Centro de Inspección y Validación de Calidad</div>
+        <div class="desc">Centro de Testing y Validación de Calidad</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -88,19 +76,6 @@ with st.sidebar:
         <span class="vit-url-label">🎯 URL ACTIVA AUDITADA:</span><br>
         <code class="vit-url-code">{target_url}</code>
         <div class="vit-url-hint">Configurada en <code>qa.config.json</code></div>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div class="vit-sidebar-specs">
-        <div class="vit-specs-title">📋 FICHA DE LABORATORIO</div>
-        <div class="spec-row"><span class="spec-label">Empresa:</span><span class="spec-val">VIT, C.A.</span></div>
-        <div class="spec-row"><span class="spec-label">RIF:</span><span class="spec-val">G-20006767-4</span></div>
-        <div class="spec-row"><span class="spec-label">Ubicación:</span><span class="spec-val">Punto Fijo, Falcón</span></div>
-        <div class="spec-row"><span class="spec-label">Framework:</span><span class="spec-val">Laravel 11</span></div>
-        <div class="spec-row"><span class="spec-label">Motor DB:</span><span class="spec-val">PostgreSQL</span></div>
-        <div class="spec-row"><span class="spec-label">E2E Engine:</span><span class="spec-val">Playwright</span></div>
-        <div class="spec-row"><span class="spec-label">Contratos API:</span><span class="spec-val">Pact v4.1</span></div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -160,7 +135,7 @@ st.markdown(kpi_html, unsafe_allow_html=True)
 tab_control, tab_wcag, tab_reports, tab_config = st.tabs([
     "🚀 Módulos de Ejecución de Pruebas",
     "🎨 Auditoría WCAG 2.1 y Evidencias Visuales",
-    "📄 Dictámenes Técnicos y Reportes Consolidados",
+    "📄 Reportes",
     "⚙️ Configuración"
 ])
 
@@ -172,14 +147,25 @@ def render_terminal_header(cmd_title):
     </div>
     """, unsafe_allow_html=True)
 
-# TAB 1: Lanzador Modular de Pruebas
-with tab_control:
-    st.markdown("""
-    <div class="vit-section-card">
-        <div class="vit-section-title">Ejecución Automatizada de Baterías de Verificación</div>
-        <div class="vit-section-desc">Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:</div>
+def render_section_card(title, desc):
+    is_dark = st.session_state.get("vit_dark_mode", True)
+    bg = "#131E32" if is_dark else "#FFFFFF"
+    border = "#1E293B" if is_dark else "#E2E8F0"
+    t_color = "#F8FAFC" if is_dark else "#0B2545"
+    d_color = "#94A3B8" if is_dark else "#64748B"
+    st.markdown(f"""
+    <div class="vit-section-card" style="background-color: {bg} !important; border: 1px solid {border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
+        <div class="vit-section-title" style="color: {t_color} !important; font-weight: 700; font-size: 0.95rem;">{title}</div>
+        <div class="vit-section-desc" style="color: {d_color} !important; font-size: 0.8rem; margin-top: 2px;">{desc}</div>
     </div>
     """, unsafe_allow_html=True)
+
+# TAB 1: Lanzador Modular de Pruebas
+with tab_control:
+    render_section_card(
+        "Ejecución Automatizada de Módulos",
+        "Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:"
+    )
     col_a, col_b, col_c = st.columns(3)
     if col_a.button("▶️ Ejecutar Contratos API (Pact)", use_container_width=True):
         render_terminal_header("pytest tests/contract/")
@@ -204,12 +190,10 @@ with tab_control:
 
 # TAB 2: Auditoría WCAG y Evidencias
 with tab_wcag:
-    st.markdown("""
-    <div class="vit-section-card">
-        <div class="vit-section-title">Análisis de Accesibilidad Web (WCAG 2.1 AA) e Inspección Cromática</div>
-        <div class="vit-section-desc">Inspección cromática, semántica accesible y mantenibilidad sobre la URL activa.</div>
-    </div>
-    """, unsafe_allow_html=True)
+    render_section_card(
+        "Análisis de Accesibilidad Web (WCAG 2.1 AA) e Inspección Cromática",
+        "Inspección cromática, semántica accesible y mantenibilidad sobre la URL activa."
+    )
     if fallos:
         st.markdown("##### ⚠️ Hallazgos Detectados en el DOM:")
         df_fallos = pd.DataFrame(fallos)
@@ -264,12 +248,10 @@ with tab_wcag:
 
 # TAB 3: Reportes Consolidados
 with tab_reports:
-    st.markdown("""
-    <div class="vit-section-card">
-        <div class="vit-section-title">Dictámenes Técnicos y Auditoría Consolidada</div>
-        <div class="vit-section-desc">Generación del expediente técnico general sobre la URL activa definida en qa.config.json.</div>
-    </div>
-    """, unsafe_allow_html=True)
+    render_section_card(
+        "Auditoría Consolidada",
+        "Generación del expediente técnico general sobre la URL activa definida en qa.config.json."
+    )
     col_run, col_down = st.columns([2, 1])
     with col_run:
         st.markdown(f"##### ⚙️ Escaneo General Dinámico (`{target_url}`)")
@@ -305,7 +287,7 @@ footer_html = (
     '<div class="vit-footer"><div class="vit-footer-grid"><div>'
     '<div class="vit-footer-title">VENEZOLANA DE INDUSTRIA TECNOLÓGICA, C.A. (VIT)</div>'
     '<div><strong>RIF:</strong> G-20006767-4 • Adscrita al Ministerio del Poder Popular para Industrias y Producción Nacional</div>'
-    '<div><strong>Sede:</strong> Zona Franca Industrial (ZONFIPCA), Punto Fijo, Estado Falcón, Venezuela.</div></div>'
+    '<div><strong>Sede:</strong> Punto Fijo, Estado Falcón, Venezuela.</div></div>'
     '<div style="text-align: right;"><div class="vit-footer-subtitle">Ecosistema QA / QC</div>'
     '<div>Gerencia de Desarrollo & Control de Calidad</div>'
     '<div class="vit-footer-slogan">"Innovación y soberanía con talento venezolano"</div>'

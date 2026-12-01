@@ -1,6 +1,6 @@
 {
-    "fecha_ejecucion": "2026-11-25 10:59:01",
-    "url_objetivo": "http://127.0.0.1:8000/qa-sandbox",
+    "fecha_ejecucion": "2026-12-01 10:34:31",
+    "url_objetivo": "http://127.0.0.1:8000/",
     "conjuntos_reglas_aplicados": [
         "WCAG 2.1 (Nivel AA) - Ampliado (1.1.1, 1.3.1, 1.4.3, 4.1.2)",
         "Análisis de Mantenibilidad de Código (Modularización)",
@@ -9,72 +9,45 @@
     ],
     "modulo_auditoria": "SISTEMA AUTOMATIZADO DE CONTROL DE CALIDAD - VIT",
     "resumen_ejecucion": {
-        "contrato_api_pact": "PASS",
-        "integracion_postgresql": "PASS",
+        "contrato_api_pact": "FAIL",
+        "integracion_postgresql": "FAIL",
         "archivos_fuente_analizados": 41,
         "lineas_codigo_totales": 1972,
-        "elementos_dom_auditados": 22,
-        "elementos_pass": 19,
-        "elementos_fail_o_warning": 3
+        "elementos_dom_auditados": 0,
+        "elementos_pass": 0,
+        "elementos_fail_o_warning": 1
     },
     "integracion_backend": {
         "contrato_api_pact": {
-            "estado": "PASS",
-            "endpoint": "http://127.0.0.1:8000/qa-sandbox/api/users/1",
-            "razon": "El contrato de la API se cumple correctamente (Estructura JSON válida)."
+            "estado": "FAIL",
+            "endpoint": "http://127.0.0.1:8000/",
+            "razon": "Servidor inaccesible o URL inválida. Detalle: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8000/\nCall log:\n  - navigating to \"http://127.0.0.1:8000/\", waiting until \"domcontentloaded\"\n"
         },
         "integracion_postgresql": {
-            "estado": "PASS",
-            "endpoint": "http://127.0.0.1:8000/qa-sandbox/api/db-check",
-            "razon": "Conexión a base de datos activa y consultas SQL ejecutadas sin errores."
+            "estado": "FAIL",
+            "endpoint": "http://127.0.0.1:8000/",
+            "razon": "No se pudo establecer conexión con el host objetivo."
         }
     },
     "automatizacion_faker": {
-        "estado": "PASS",
+        "estado": "FAIL",
         "modulo": "Faker Data Generator",
-        "campos_evaluados": 5,
-        "payload_inyectado": {
-            "nombre": "Saturnino Aliaga",
-            "email": "jimenaverdejo@example.net",
-            "telefono": "0412-307-7670",
-            "cedula": "V-25682011",
-            "comentario": "Seguridad permite ayer quienes máximo grande nosotros."
-        }
+        "mensaje": "No se pudo cargar la vista. La URL 'http://127.0.0.1:8000/' no responde."
     },
     "fallos_accesibilidad": [
         {
-            "criterio": "WCAG 1.4.3 (Contraste)",
-            "elemento": "SPAN: [FAIL WCAG 1.4.3] Texto con contraste gris claro (Ratio 2.6:",
-            "selector": "span",
-            "ratio_medido": "2.52:1",
-            "ratio_requerido": "4.5:1",
+            "criterio": "Disponibilidad de Red / URL Inaccesible",
+            "elemento": "URL Objetivo: http://127.0.0.1:8000/",
+            "selector": "N/A",
+            "ratio_medido": "Sin respuesta HTTP",
+            "ratio_requerido": "Estado HTTP 200 OK",
             "estado": "FAIL",
             "severidad": "CRITICAL",
-            "sugerencia": "Aumentar relación de contraste entre el texto y el fondo a un mínimo de 4.5:1."
-        },
-        {
-            "criterio": "WCAG 1.1.1 (Contenido No Textual)",
-            "elemento": "IMG: 150",
-            "selector": "img[src*='https://via.placeholder.com/15']",
-            "ratio_medido": "N/A",
-            "ratio_requerido": "Atributo alt presente",
-            "estado": "FAIL",
-            "severidad": "CRITICAL",
-            "sugerencia": "Agregar atributo 'alt' a la etiqueta <img> para lectores de pantalla."
-        },
-        {
-            "criterio": "WCAG 1.3.1 / 4.1.2 (Etiquetas de Formulario)",
-            "elemento": "INPUT [type='text']",
-            "selector": "input#campo_sin_label",
-            "ratio_medido": "N/A",
-            "ratio_requerido": "<label> o aria-label vinculado",
-            "estado": "FAIL",
-            "severidad": "HIGH",
-            "sugerencia": "Asociar un elemento <label for='...'> o incluir atributo 'aria-label' en el campo."
+            "sugerencia": "Verifica que el servidor esté encendido, el puerto abierto y la URL bien escrita. Detalle: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:8000/\nCall log:\n  - navigating to \"http://127.0.0.1:8000/\", waiting until \"domcontentloaded\"\n"
         }
     ],
     "evidencias": {
-        "captura_antes": "tests/screenshots/1_antes_faker.png",
-        "captura_despues": "tests/screenshots/2_despues_faker.png"
+        "captura_antes": null,
+        "captura_despues": null
     }
 }

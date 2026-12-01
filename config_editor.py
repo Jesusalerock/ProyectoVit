@@ -82,10 +82,16 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT):
     if "cfg_synced" not in st.session_state:
         _init_state(cfg)
 
-    st.markdown("""
-    <div class="vit-section-card">
-        <div class="vit-section-title">⚙️ Configuración Unificada del Entorno de Auditoría (qa.config.json)</div>
-        <div class="vit-section-desc">
+    is_dark = st.session_state.get("vit_dark_mode", True)
+    card_bg = "#131E32" if is_dark else "#FFFFFF"
+    card_border = "#1E293B" if is_dark else "#E2E8F0"
+    title_color = "#F8FAFC" if is_dark else "#0B2545"
+    desc_color = "#94A3B8" if is_dark else "#64748B"
+
+    st.markdown(f"""
+    <div class="vit-section-card" style="background-color: {card_bg} !important; border: 1px solid {card_border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
+        <div class="vit-section-title" style="color: {title_color} !important; font-weight: 700; font-size: 0.95rem;">⚙️ Configuración Unificada del Entorno de Auditoría (qa.config.json)</div>
+        <div class="vit-section-desc" style="color: {desc_color} !important; font-size: 0.8rem; margin-top: 2px;">
             Define en un solo flujo la URL objetivo a inspeccionar y las directivas de contratos de API, base de datos y autenticación.
         </div>
     </div>
