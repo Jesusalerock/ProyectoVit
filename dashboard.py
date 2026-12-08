@@ -93,13 +93,20 @@ resumen = report.get("resumen_ejecucion", {})
 backend = report.get("integracion_backend", {})
 fallos = report.get("fallos_accesibilidad", [])
 
-pact_estado = backend.get("contrato_api_pact", {}).get("estado", "N/A")
+pact_info = backend.get("contrato_api_pact", {})
+pact_estado = pact_info.get("estado", "N/A")
+pact_resultados = pact_info.get("resultados", [])
 pg_estado = backend.get("integracion_postgresql", {}).get("estado", "N/A")
 dom_auditados = resumen.get("elementos_dom_auditados", 0)
 fallos_count = resumen.get("elementos_fail_o_warning", 0)
 
 pact_class = "kpi-badge-pass" if pact_estado == "PASS" else ("kpi-badge-fail" if pact_estado == "FAIL" else "kpi-badge-info")
-pact_text = "CONFORME (PASS)" if pact_estado == "PASS" else ("NO CONFORME" if pact_estado == "FAIL" else pact_estado)
+if pact_resultados:
+    pact_ok = pact_info.get("aprobados", sum(1 for r in pact_resultados if r.get("estado") == "PASS"))
+    pact_tot = pact_info.get("total_evaluados", len(pact_resultados))
+    pact_text = f"{pact_ok}/{pact_tot} CONFORMES" if pact_estado == "PASS" else f"{pact_ok}/{pact_tot} CONFORMES (FAIL)"
+else:
+    pact_text = "CONFORME (PASS)" if pact_estado == "PASS" else ("NO CONFORME" if pact_estado == "FAIL" else pact_estado)
 pact_bar = "#15803D" if pact_estado == "PASS" else ("#C8102E" if pact_estado == "FAIL" else "#94A3B8")
 
 pg_class = "kpi-badge-pass" if pg_estado == "PASS" else ("kpi-badge-fail" if pg_estado == "FAIL" else "kpi-badge-info")
@@ -277,6 +284,21 @@ with tab_reports:
             mime="application/json",
             use_container_width=True
         )
+
+    if pact_resultados:
+        st.markdown("---")
+        st.markdown("##### 📑 Detalle por Endpoint de Contratos API")
+        df_pact = pd.DataFrame([
+            {
+                "Endpoint": r.get("endpoint") or r.get("ruta", ""),
+                "Estado": r.get("estado", "N/A"),
+                "HTTP": r.get("http_status") if r.get("http_status") is not None else "ERR",
+                "Campos Faltantes": ", ".join(r.get("campos_faltantes", [])) or "Ninguno",
+                "Detalle": r.get("razon", ""),
+            }
+            for r in pact_resultados
+        ])
+        st.dataframe(df_pact, use_container_width=True, hide_index=True)
 
 # TAB 4: Configuración Dinámica Unificada (qa.config.json)
 with tab_config:

@@ -158,44 +158,140 @@ def analyze_source_code_metrics(root_dir):
 # 3. VERIFICACIÓN DE BACKEND VÍA PLAYWRIGHT REQUEST
 # ==========================================
 
+def _build_endpoint_url(origin, raw_endpoint):
+    ep = str(raw_endpoint or "").strip()
+    if ep.startswith(("http://", "https://")):
+        return ep
+    return f"{origin}/{ep.lstrip('/')}"
+
+
+def _evaluate_api_contract(page, origin, headers_json, contract):
+    raw_ep = str(contract.get("endpoint", "") or "").strip()
+    full_ep = _build_endpoint_url(origin, raw_ep)
+    raw_fields = contract.get("required_fields", ["id"])
+    campos_requeridos = raw_fields if isinstance(raw_fields, list) else []
+
+    try:
+        res = page.request.get(full_ep, headers=headers_json)
+        http_status = res.status
+        if http_status != 200:
+            return {
+                "ruta": raw_ep,
+                "endpoint": full_ep,
+                "estado": "FAIL",
+                "http_status": http_status,
+                "campos_requeridos": campos_requeridos,
+                "campos_faltantes": [],
+                "razon": f"Error HTTP {http_status}: Estado no exitoso.",
+            }
+
+        data = res.json()
+        target_obj = data[0] if isinstance(data, list) and len(data) > 0 else data
+        if isinstance(data, list) and len(data) == 0:
+            if campos_requeridos:
+                return {
+                    "ruta": raw_ep,
+                    "endpoint": full_ep,
+                    "estado": "FAIL",
+                    "http_status": http_status,
+                    "campos_requeridos": campos_requeridos,
+                    "campos_faltantes": campos_requeridos,
+                    "razon": f"Respuesta JSON vacía ([]). Faltan campos: {campos_requeridos}.",
+                }
+        elif not isinstance(target_obj, dict):
+            if campos_requeridos:
+                return {
+                    "ruta": raw_ep,
+                    "endpoint": full_ep,
+                    "estado": "FAIL",
+                    "http_status": http_status,
+                    "campos_requeridos": campos_requeridos,
+                    "campos_faltantes": campos_requeridos,
+                    "razon": "La respuesta JSON no es un objeto válido para validar campos.",
+                }
+
+        missing = [c for c in campos_requeridos if c not in target_obj] if isinstance(target_obj, dict) else []
+        if missing:
+            return {
+                "ruta": raw_ep,
+                "endpoint": full_ep,
+                "estado": "FAIL",
+                "http_status": http_status,
+                "campos_requeridos": campos_requeridos,
+                "campos_faltantes": missing,
+                "razon": f"Contrato de API violado. Faltan campos: {missing}.",
+            }
+
+        return {
+            "ruta": raw_ep,
+            "endpoint": full_ep,
+            "estado": "PASS",
+            "http_status": http_status,
+            "campos_requeridos": campos_requeridos,
+            "campos_faltantes": [],
+            "razon": "El contrato de la API se cumple correctamente (Estructura JSON válida).",
+        }
+    except Exception as e:
+        return {
+            "ruta": raw_ep,
+            "endpoint": full_ep,
+            "estado": "FAIL",
+            "http_status": None,
+            "campos_requeridos": campos_requeridos,
+            "campos_faltantes": [],
+            "razon": f"Excepción al evaluar API: {str(e)}",
+        }
+
+
 def check_backend_integrations_playwright(page, base_url, config=None):
     parsed = urlparse(base_url)
     origin = f"{parsed.scheme}://{parsed.netloc}"
     headers_json = {"Accept": "application/json"}
 
-    if not config or not (config.get("api_contracts") or config.get("db_check")):
+    if config is None:
         config = load_config()
 
-    api_contracts = config.get("api_contracts", [])
+    raw_contracts = config.get("api_contracts", [])
+    api_contracts = [
+        c for c in raw_contracts
+        if isinstance(c, dict) and str(c.get("endpoint", "") or "").strip()
+    ] if isinstance(raw_contracts, list) else []
     db_config = config.get("db_check", {})
 
     if api_contracts or db_config.get("endpoint"):
-        pact_status, pact_endpoint, pact_razon = "FAIL", "N/A", ""
+        contratos_detalle = []
         if api_contracts:
-            contract = api_contracts[0]
-            pact_endpoint = f"{origin}{contract['endpoint']}"
-            campos_requeridos = contract.get("required_fields", ["id"])
-            try:
-                res = page.request.get(pact_endpoint, headers=headers_json)
-                if res.status != 200:
-                    pact_razon = f"Error HTTP {res.status}: Estado no exitoso."
-                else:
-                    data = res.json()
-                    missing = [c for c in campos_requeridos if c not in data]
-                    if missing:
-                        pact_razon = f"Contrato de API violado. Faltan campos: {missing}."
-                    else:
-                        pact_status = "PASS"
-                        pact_razon = "El contrato de la API se cumple correctamente (Estructura JSON válida)."
-            except Exception as e:
-                pact_razon = f"Excepción al evaluar API: {str(e)}"
+            for contract in api_contracts:
+                resultado = _evaluate_api_contract(page, origin, headers_json, contract)
+                contratos_detalle.append(resultado)
+                sys.stderr.write(
+                    f"[API CONTRACT] {resultado['estado']} | {resultado['endpoint']} "
+                    f"(HTTP {resultado['http_status']}) -> {resultado['razon']}\n"
+                )
+
+            passed_count = sum(1 for c in contratos_detalle if c["estado"] == "PASS")
+            failed_items = [c for c in contratos_detalle if c["estado"] == "FAIL"]
+            pact_status = "PASS" if not failed_items else "FAIL"
+            pact_endpoint = ", ".join(c["endpoint"] for c in contratos_detalle)
+            if len(contratos_detalle) == 1:
+                pact_razon = contratos_detalle[0]["razon"]
+            elif not failed_items:
+                pact_razon = f"Todos los contratos API ({passed_count}/{len(contratos_detalle)}) se cumplen correctamente."
+            else:
+                pact_razon = (
+                    f"{len(failed_items)}/{len(contratos_detalle)} contratos fallaron: "
+                    + "; ".join(f"{c['ruta']}: {c['razon']}" for c in failed_items)
+                )
         else:
             pact_status = "SKIPPED"
+            pact_endpoint = "N/A"
             pact_razon = "No se definieron contratos de API en qa.config.json."
+            passed_count = 0
+            failed_items = []
 
         db_status, db_endpoint, db_razon = "FAIL", "N/A", ""
         if db_config.get("endpoint"):
-            db_endpoint = f"{origin}{db_config['endpoint']}"
+            db_endpoint = _build_endpoint_url(origin, db_config['endpoint'])
             try:
                 res_db = page.request.get(db_endpoint, headers=headers_json)
                 if res_db.status != 200:
@@ -210,7 +306,15 @@ def check_backend_integrations_playwright(page, base_url, config=None):
             db_razon = "No se definió endpoint de BD en qa.config.json."
 
         return {
-            "contrato_api_pact": {"estado": pact_status, "endpoint": pact_endpoint, "razon": pact_razon},
+            "contrato_api_pact": {
+                "estado": pact_status,
+                "endpoint": pact_endpoint,
+                "razon": pact_razon,
+                "total_evaluados": len(contratos_detalle),
+                "aprobados": passed_count,
+                "fallidos": len(failed_items),
+                "resultados": contratos_detalle,
+            },
             "integracion_postgresql": {"estado": db_status, "endpoint": db_endpoint, "razon": db_razon}
         }
     else:
@@ -218,7 +322,11 @@ def check_backend_integrations_playwright(page, base_url, config=None):
             "contrato_api_pact": {
                 "estado": "SKIPPED",
                 "endpoint": "N/A",
-                "razon": "No se definieron contratos de API en qa.config.json."
+                "razon": "No se definieron contratos de API en qa.config.json.",
+                "total_evaluados": 0,
+                "aprobados": 0,
+                "fallidos": 0,
+                "resultados": [],
             },
             "integracion_postgresql": {
                 "estado": "SKIPPED",

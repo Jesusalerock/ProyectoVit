@@ -2,6 +2,7 @@ import os
 import sys
 import json
 import subprocess
+import pandas as pd
 import streamlit as st
 
 CONFIG_PATH_DEFAULT = "qa.config.json"
@@ -17,16 +18,29 @@ def load_json_config(path=CONFIG_PATH_DEFAULT):
             return {}
     return {}
 
+def _contracts_to_df(apis):
+    rows = []
+    if isinstance(apis, list):
+        for item in apis:
+            if isinstance(item, dict):
+                ep = str(item.get("endpoint", "") or "").strip()
+                rf = item.get("required_fields", [])
+                if isinstance(rf, list):
+                    rf_str = ", ".join(str(f).strip() for f in rf if str(f).strip())
+                else:
+                    rf_str = str(rf or "").strip()
+                if ep or rf_str:
+                    rows.append({"endpoint": ep, "required_fields": rf_str})
+    return pd.DataFrame(rows, columns=["endpoint", "required_fields"])
+
+
 def _init_state(cfg):
     apis = cfg.get("api_contracts", [])
-    first_api = apis[0] if isinstance(apis, list) and len(apis) > 0 and isinstance(apis[0], dict) else {}
     auth_cfg = cfg.get("auth", {})
     creds = auth_cfg.get("credentials", {})
 
     st.session_state["cfg_target_url"] = cfg.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
-    st.session_state["cfg_api_endpoint"] = first_api.get("endpoint", "")
-    req_fields = first_api.get("required_fields", [])
-    st.session_state["cfg_api_fields"] = ", ".join(req_fields) if isinstance(req_fields, list) else ""
+    st.session_state["cfg_api_df"] = _contracts_to_df(apis)
     st.session_state["cfg_db_endpoint"] = cfg.get("db_check", {}).get("endpoint", "")
     st.session_state["cfg_auth_enabled"] = bool(auth_cfg.get("enabled", False))
     st.session_state["cfg_auth_url"] = auth_cfg.get("login_url", "")
@@ -37,14 +51,31 @@ def _init_state(cfg):
     st.session_state["cfg_auth_pass"] = creds.get("pass", "")
     st.session_state["cfg_synced"] = True
 
-def _build_payload():
+
+def _serialize_api_contracts(edited_df):
+    api_list = []
+    if edited_df is None or edited_df.empty:
+        return api_list
+    for _, row in edited_df.iterrows():
+        raw_ep = row.get("endpoint")
+        raw_flds = row.get("required_fields")
+        ep = "" if pd.isna(raw_ep) else str(raw_ep).strip()
+        flds = "" if pd.isna(raw_flds) else str(raw_flds).strip()
+        if not ep:
+            continue
+        api_list.append({
+            "endpoint": ep,
+            "required_fields": [f.strip() for f in flds.split(",") if f.strip()]
+        })
+    return api_list
+
+
+def _build_payload(edited_api_df=None):
     url_val = st.session_state.get("cfg_target_url", "").strip()
     if not url_val:
         url_val = "http://127.0.0.1:8000/qa-sandbox"
 
-    ep = st.session_state.get("cfg_api_endpoint", "").strip()
-    flds = st.session_state.get("cfg_api_fields", "").strip()
-    api_list = [{"endpoint": ep, "required_fields": [f.strip() for f in flds.split(",") if f.strip()]}] if ep else []
+    api_list = _serialize_api_contracts(edited_api_df)
 
     db_ep = st.session_state.get("cfg_db_endpoint", "").strip()
     db_dict = {"endpoint": db_ep} if db_ep else {}
@@ -76,6 +107,7 @@ def save_config_to_file(payload, path=CONFIG_PATH_DEFAULT):
     with open(path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=4, ensure_ascii=False)
     st.session_state.pop("cfg_synced", None)
+    st.session_state.pop("cfg_api_editor", None)
 
 def render_config_editor(config_path=CONFIG_PATH_DEFAULT):
     cfg = load_json_config(config_path)
@@ -105,31 +137,36 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT):
         help="URL completa (HTTP o HTTPS) sobre la que se ejecutarán las pruebas y capturas de pantalla."
     )
 
-    col1, col2 = st.columns(2)
-    with col1:
-        st.markdown("##### 📑 Contrato API (Pact)")
-        st.text_input(
-            "Ruta / Endpoint de API:",
-            key="cfg_api_endpoint",
-            placeholder="/qa-sandbox/api/users/1",
-            help="Si se deja vacío, se guardará [] y el reporte marcará la prueba de API como SKIPPED."
-        )
-        st.text_input(
-            "Campos Requeridos (separados por coma):",
-            key="cfg_api_fields",
-            placeholder="id, nombre, email",
-            help="Propiedades que deben existir en la respuesta JSON."
-        )
+    st.markdown("##### 📑 Contratos API (Pact)")
+    st.caption("Agrega o edita uno o varios endpoints a validar. Las filas con `endpoint` vacío se ignoran; si no hay filas válidas se guardará `[]` (`SKIPPED`).")
+    edited_api_df = st.data_editor(
+        st.session_state["cfg_api_df"],
+        num_rows="dynamic",
+        use_container_width=True,
+        hide_index=True,
+        key="cfg_api_editor",
+        column_config={
+            "endpoint": st.column_config.TextColumn(
+                "endpoint",
+                help="Ruta relativa o URL del endpoint (ej. /qa-sandbox/api/users/1)",
+                width="medium"
+            ),
+            "required_fields": st.column_config.TextColumn(
+                "required_fields",
+                help="Campos esperados separados por coma (ej. id, nombre, email)",
+                width="large"
+            ),
+        },
+    )
 
-    with col2:
-        st.markdown("##### 🐘 Base de Datos (PostgreSQL)")
-        st.text_input(
-            "Ruta / Endpoint de Verificación DB:",
-            key="cfg_db_endpoint",
-            placeholder="/qa-sandbox/api/db-check",
-            help="Si se deja vacío, se guardará {} y el reporte marcará la prueba DB como SKIPPED."
-        )
-        st.caption("💡 Para auditorías de portales externos sin acceso a base de datos, deja vacíos ambos endpoints de backend.")
+    st.markdown("##### 🐘 Base de Datos (PostgreSQL)")
+    st.text_input(
+        "Ruta / Endpoint de Verificación DB:",
+        key="cfg_db_endpoint",
+        placeholder="/qa-sandbox/api/db-check",
+        help="Si se deja vacío, se guardará {} y el reporte marcará la prueba DB como SKIPPED."
+    )
+    st.caption("💡 Para auditorías de portales externos sin acceso a base de datos, deja vacíos los contratos de API y el endpoint de DB.")
 
     st.markdown("---")
     st.markdown("##### 🔐 Autenticación Automática Previa (Opcional)")
@@ -146,7 +183,7 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT):
             st.text_input("Selector Botón Submit (CSS):", key="cfg_auth_submit_sel", placeholder="button[type='submit']")
             st.text_input("Contraseña:", key="cfg_auth_pass", type="password")
 
-    payload = _build_payload()
+    payload = _build_payload(edited_api_df)
 
     with st.expander("👁️ Ver archivo JSON generado (`qa.config.json`)"):
         st.code(json.dumps(payload, indent=4, ensure_ascii=False), language="json")
