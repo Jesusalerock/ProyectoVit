@@ -83,10 +83,10 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT):
         _init_state(cfg)
 
     is_dark = st.session_state.get("vit_dark_mode", True)
-    card_bg = "#131E32" if is_dark else "#FFFFFF"
-    card_border = "#1E293B" if is_dark else "#E2E8F0"
+    card_bg = "#131E32" if is_dark else "#E8EEF5"
+    card_border = "#1E293B" if is_dark else "#C4D0DF"
     title_color = "#F8FAFC" if is_dark else "#0B2545"
-    desc_color = "#94A3B8" if is_dark else "#64748B"
+    desc_color = "#94A3B8" if is_dark else "#475569"
 
     st.markdown(f"""
     <div class="vit-section-card" style="background-color: {card_bg} !important; border: 1px solid {card_border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">

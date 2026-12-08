@@ -149,10 +149,10 @@ def render_terminal_header(cmd_title):
 
 def render_section_card(title, desc):
     is_dark = st.session_state.get("vit_dark_mode", True)
-    bg = "#131E32" if is_dark else "#FFFFFF"
-    border = "#1E293B" if is_dark else "#E2E8F0"
+    bg = "#131E32" if is_dark else "#E8EEF5"
+    border = "#1E293B" if is_dark else "#C4D0DF"
     t_color = "#F8FAFC" if is_dark else "#0B2545"
-    d_color = "#94A3B8" if is_dark else "#64748B"
+    d_color = "#94A3B8" if is_dark else "#475569"
     st.markdown(f"""
     <div class="vit-section-card" style="background-color: {bg} !important; border: 1px solid {border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
         <div class="vit-section-title" style="color: {t_color} !important; font-weight: 700; font-size: 0.95rem;">{title}</div>

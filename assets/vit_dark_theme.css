@@ -3,7 +3,7 @@
    ============================================================================== */
 
 :root {
-    --vit-red: #EF4444;
+    --vit-red: #0919f3;
     --vit-red-dark: #B91C1C;
     --vit-red-light: rgba(239, 68, 68, 0.2);
     --vit-navy: #38BDF8;
@@ -22,14 +22,24 @@
 }
 
 /* 1. Fondo principal del canvas y texto base */
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+.stApp,
+[data-testid="stAppViewContainer"],
+[data-testid="stHeader"] {
     background-color: #0A0F1D !important;
     color: #F8FAFC !important;
 }
 
 /* Texto general de Streamlit (labels, markdown, párrafos) */
-.stApp p, .stApp span, .stApp label, .stApp div,
-.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6,
+.stApp p,
+.stApp span,
+.stApp label,
+.stApp div,
+.stApp h1,
+.stApp h2,
+.stApp h3,
+.stApp h4,
+.stApp h5,
+.stApp h6,
 [data-testid="stMarkdownContainer"],
 [data-testid="stMarkdownContainer"] p,
 [data-testid="stMarkdownContainer"] span,
@@ -216,16 +226,19 @@ div.vit-section-desc,
 }
 
 /* 7. Pestañas de Navegación */
-.stTabs [data-baseweb="tab-list"] {
+.stTabs [data-baseweb="tab-list"],
+.stTabs [role="tablist"] {
     background-color: #0D1527 !important;
     border: 1px solid #1E293B !important;
 }
 
-.stTabs [data-baseweb="tab"] {
+.stTabs [data-baseweb="tab"],
+.stTabs [role="tab"] {
     color: #94A3B8 !important;
 }
 
-.stTabs [data-baseweb="tab"]:hover {
+.stTabs [data-baseweb="tab"]:hover,
+.stTabs [role="tab"]:hover {
     background-color: rgba(255, 255, 255, 0.05) !important;
     color: #F8FAFC !important;
 }
@@ -237,14 +250,14 @@ div.vit-section-desc,
 }
 
 /* 8. Botones Industriales */
-div.stButton > button:first-child {
+div.stButton>button:first-child {
     background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%) !important;
     border: 1px solid #334155 !important;
     color: #F8FAFC !important;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
 }
 
-div.stButton > button:first-child:hover {
+div.stButton>button:first-child:hover {
     background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%) !important;
     border-color: #DC2626 !important;
     color: #FFFFFF !important;
@@ -273,15 +286,16 @@ textarea {
 }
 
 /* Labels de los inputs */
-.stTextInput > label,
-.stSelectbox > label,
-.stTextArea > label,
-.stNumberInput > label {
+.stTextInput>label,
+.stSelectbox>label,
+.stTextArea>label,
+.stNumberInput>label {
     color: #CBD5E1 !important;
 }
 
 /* Captions / helpers */
-.stCaption, div[data-testid="stCaptionContainer"] {
+.stCaption,
+div[data-testid="stCaptionContainer"] {
     color: #64748B !important;
 }
 
@@ -291,7 +305,8 @@ textarea {
     border-color: #1E293B !important;
 }
 
-pre, code {
+pre,
+code {
     background-color: #0F172A !important;
     color: #E2E8F0 !important;
 }
@@ -341,7 +356,8 @@ div[data-testid="stExpander"] details summary {
     color: #94A3B8 !important;
 }
 
-.vit-footer div, .vit-footer strong {
+.vit-footer div,
+.vit-footer strong {
     color: #94A3B8 !important;
 }
 
@@ -366,8 +382,21 @@ div[data-testid="stTable"] {
 }
 
 /* 16. Toggle y Switch */
-div[data-testid="stToggle"] label span {
+div[data-testid="stToggle"] label span,
+div[data-testid="stCheckbox"] label:has(input[role="switch"]) [data-testid="stWidgetLabel"] p {
     color: #E2E8F0 !important;
+}
+
+div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"]) > span + div {
+    background-color: #2563EB !important;
+}
+
+div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"]):hover > span + div {
+    background-color: #3B82F6 !important;
+}
+
+div[data-testid="stCheckbox"] label:has(input[role="switch"]) > span + div > div {
+    background-color: #F1F5F9 !important;
 }
 
 /* 17. Separadores horizontales */
@@ -380,7 +409,7 @@ div[data-baseweb="select"] {
     background-color: #0F172A !important;
 }
 
-div[data-baseweb="select"] > div {
+div[data-baseweb="select"]>div {
     background-color: #0F172A !important;
     border-color: #334155 !important;
     color: #F8FAFC !important;
