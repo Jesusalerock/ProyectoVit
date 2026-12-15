@@ -1,5 +1,5 @@
 /* ==============================================================================
-   VIT DESIGN SYSTEM - MODO OSCURO (HIGH-TECH INDUSTRIAL DARK THEME)
+   VIT DESIGN SYSTEM - MODO OSCURO (DARK THEME)
    ============================================================================== */
 
 :root {
@@ -387,15 +387,15 @@ div[data-testid="stCheckbox"] label:has(input[role="switch"]) [data-testid="stWi
     color: #E2E8F0 !important;
 }
 
-div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"]) > span + div {
+div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"])>span+div {
     background-color: #2563EB !important;
 }
 
-div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"]):hover > span + div {
+div[data-testid="stCheckbox"] label[data-selected="true"]:has(input[role="switch"]):hover>span+div {
     background-color: #3B82F6 !important;
 }
 
-div[data-testid="stCheckbox"] label:has(input[role="switch"]) > span + div > div {
+div[data-testid="stCheckbox"] label:has(input[role="switch"])>span+div>div {
     background-color: #F1F5F9 !important;
 }
 
@@ -424,4 +424,30 @@ div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
 /* 20. Alertas de Streamlit (success, info, warning, error) ajuste de legibilidad */
 div[data-testid="stAlert"] {
     border-radius: 6px !important;
+}
+
+/* 21. Correción visual en endpoint y required fields */
+/* Menú desplegable de columnas (endpoint / required_fields) y capas flotantes */
+/* Barra de herramientas flotante (esquina superior derecha de st.data_editor) */
+[data-testid="stElementToolbar"],
+[data-testid="stElementToolbar"]>div {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-testid="stElementToolbarButton"],
+[data-testid="stElementToolbarButton"] button {
+    background-color: transparent !important;
+    color: #F8FAFC !important;
+}
+
+[data-testid="stElementToolbarButton"]:hover,
+[data-testid="stElementToolbarButton"] button:hover {
+    background-color: #1E293B !important;
+}
+
+[data-testid="stElementToolbar"] svg {
+    fill: #F8FAFC !important;
+    color: #F8FAFC !important;
 }
