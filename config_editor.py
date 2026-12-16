@@ -273,9 +273,9 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
 
     st.markdown(f"""
     <div class="vit-section-card" style="background-color: {card_bg} !important; border: 1px solid {card_border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
-        <div class="vit-section-title" style="color: {title_color} !important; font-weight: 700; font-size: 0.95rem;">⚙️ Configuración Unificada del Entorno de Auditoría ({scope_label})</div>
+        <div class="vit-section-title" style="color: {title_color} !important; font-weight: 700; font-size: 0.95rem;">⚙️ Configuración del Entorno de Auditoría ({scope_label})</div>
         <div class="vit-section-desc" style="color: {desc_color} !important; font-size: 0.8rem; margin-top: 2px;">
-            Define la URL objetivo, contratos API multi-método (GET, POST, PUT, PATCH, DELETE), base de datos y autenticación por token/API o interfaz web. Los cambios solo aplican a tu sesión de usuario.
+            Define la URL objetivo, contratos API, base de datos y autenticación por token/API o interfaz web. 
         </div>
     </div>
     """, unsafe_allow_html=True)
@@ -288,9 +288,9 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
         help="URL base (HTTP o HTTPS) usada para resolver rutas relativas de los contratos API y ejecutar auditorías.",
     )
 
-    st.markdown("##### 📑 Contratos API (Multi-Método)")
+    st.markdown("##### 📑 Contratos API")
     st.caption(
-        "Configura endpoints con cualquier método HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`), el código HTTP esperado "
+        "Configura endpoints con cualquier método HTTP, el código HTTP esperado "
         "(ej. `200`, `201`, `204`), los campos JSON requeridos (soporta rutas anidadas como `data.id`) y el payload JSON opcional."
     )
     edited_api_df = st.data_editor(

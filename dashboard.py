@@ -322,19 +322,25 @@ kpi_html = (
 st.markdown(kpi_html, unsafe_allow_html=True)
 
 # 6. Pestañas de Navegación
+SHOW_MODULES_TAB = False
 is_admin = current_user.get("role") == "admin"
-tab_labels = [
-    "🚀 Módulos de Ejecución de Pruebas",
+tab_labels = []
+if SHOW_MODULES_TAB:
+    tab_labels.append("🚀 Módulos de Ejecución de Pruebas")
+tab_labels.extend([
     "🎨 Auditoría WCAG 2.1 y Evidencias Visuales",
     "📄 Reportes",
     "⚙️ Configuración",
-]
+])
 if is_admin:
     tab_labels.append("🛡️ Administración")
 
-rendered_tabs = st.tabs(tab_labels)
-tab_control, tab_wcag, tab_reports, tab_config = rendered_tabs[:4]
-tab_admin = rendered_tabs[4] if is_admin else None
+rendered_tabs = dict(zip(tab_labels, st.tabs(tab_labels)))
+tab_control = rendered_tabs.get("🚀 Módulos de Ejecución de Pruebas")
+tab_wcag = rendered_tabs["🎨 Auditoría WCAG 2.1 y Evidencias Visuales"]
+tab_reports = rendered_tabs["📄 Reportes"]
+tab_config = rendered_tabs["⚙️ Configuración"]
+tab_admin = rendered_tabs.get("🛡️ Administración")
 
 def render_terminal_header(cmd_title):
     st.markdown(f"""
@@ -358,53 +364,54 @@ def render_section_card(title, desc):
     """, unsafe_allow_html=True)
 
 # TAB 1: Lanzador Modular de Pruebas
-with tab_control:
-    render_section_card(
-        "Ejecución Automatizada de Módulos",
-        "Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:"
-    )
-    col_a, col_b, col_c = st.columns(3)
-    if col_a.button("▶️ Ejecutar Contratos API", use_container_width=True):
-        render_terminal_header("pytest tests/contract/ -v --tb=short")
-        with st.spinner(f"Validando contratos API de @{current_user['username']}..."):
-            res = subprocess.run(
-                [sys.executable, "-m", "pytest", "tests/contract/", "-v", "--tb=short"],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=workspace_env,
-            )
-            st.success("✅ Validación de Contratos API Finalizada") if res.returncode == 0 else st.error("❌ Fallo en Contratos API")
-            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
+if tab_control is not None:
+    with tab_control:
+        render_section_card(
+            "Ejecución Automatizada de Módulos",
+            "Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:"
+        )
+        col_a, col_b, col_c = st.columns(3)
+        if col_a.button("▶️ Ejecutar Contratos API", use_container_width=True):
+            render_terminal_header("pytest tests/contract/ -v --tb=short")
+            with st.spinner(f"Validando contratos API de @{current_user['username']}..."):
+                res = subprocess.run(
+                    [sys.executable, "-m", "pytest", "tests/contract/", "-v", "--tb=short"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=workspace_env,
+                )
+                st.success("✅ Validación de Contratos API Finalizada") if res.returncode == 0 else st.error("❌ Fallo en Contratos API")
+                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
 
-    if col_b.button("▶️ Ejecutar Integración DB (PostgreSQL)", use_container_width=True):
-        render_terminal_header("pytest tests/integration/ -v -s --tb=short")
-        with st.spinner("Verificando integración DB configurada..."):
-            res = subprocess.run(
-                [sys.executable, "-m", "pytest", "tests/integration/", "-v", "-s", "--tb=short"],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=workspace_env,
-            )
-            st.success("✅ Integración DB Verificada") if res.returncode == 0 else st.error("❌ Error en Integración DB")
-            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
+        if col_b.button("▶️ Ejecutar Integración DB (PostgreSQL)", use_container_width=True):
+            render_terminal_header("pytest tests/integration/ -v -s --tb=short")
+            with st.spinner("Verificando integración DB configurada..."):
+                res = subprocess.run(
+                    [sys.executable, "-m", "pytest", "tests/integration/", "-v", "-s", "--tb=short"],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=workspace_env,
+                )
+                st.success("✅ Integración DB Verificada") if res.returncode == 0 else st.error("❌ Error en Integración DB")
+                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
 
-    if col_c.button("▶️ Auditar Accesibilidad (WCAG 2.1)", use_container_width=True):
-        render_terminal_header(f"python wcag_audits/audit_consolidated.py {target_url}")
-        with st.spinner(f"Inspeccionando DOM con Playwright ({target_url})..."):
-            res = subprocess.run(
-                [sys.executable, "wcag_audits/audit_consolidated.py", target_url],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=workspace_env,
-            )
-            st.success("✅ Auditoría WCAG Finalizada") if res.returncode == 0 else st.error("❌ Error al auditar la URL objetivo")
-            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="text")
+        if col_c.button("▶️ Auditar Accesibilidad (WCAG 2.1)", use_container_width=True):
+            render_terminal_header(f"python wcag_audits/audit_consolidated.py {target_url}")
+            with st.spinner(f"Inspeccionando DOM con Playwright ({target_url})..."):
+                res = subprocess.run(
+                    [sys.executable, "wcag_audits/audit_consolidated.py", target_url],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=workspace_env,
+                )
+                st.success("✅ Auditoría WCAG Finalizada") if res.returncode == 0 else st.error("❌ Error al auditar la URL objetivo")
+                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="text")
 
 # TAB 2: Auditoría WCAG y Evidencias
 with tab_wcag:
@@ -455,7 +462,8 @@ with tab_wcag:
 
     st.markdown("---")
     st.markdown("##### 🖼️ Evidencias Fotográficas de la Interfaz (Playwright Engine)")
-    if st.button("📸 Capturar Pantalla Nativa en Tiempo Real", use_container_width=True):
+    SHOW_NATIVE_SCREENSHOT_BTN = False
+    if SHOW_NATIVE_SCREENSHOT_BTN and st.button("📸 Capturar Pantalla Nativa en Tiempo Real", use_container_width=True):
         with st.spinner(f"Disparando navegador Playwright para {target_url}..."):
             res = subprocess.run(
                 [sys.executable, "take_screenshot.py", target_url],
