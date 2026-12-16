@@ -1,0 +1,49 @@
+GUÍA RÁPIDA DE INSTALACIÓN - SUITE QA VIT
+=========================================
+
+Requisito previo: Python 3.10 o superior instalado.
+
+1. Crear el entorno virtual e instalar dependencias:
+
+   Linux / macOS:
+     python3 -m venv .venv
+     .venv/bin/pip install -r requirements.txt
+
+   Windows (PowerShell / CMD):
+     python -m venv .venv
+     .venv\Scripts\pip install -r requirements.txt
+
+2. Instalar el navegador Chromium para Playwright (obligatorio):
+
+   Linux / macOS:
+     .venv/bin/playwright install chromium
+     # Si faltan librerías del sistema en Linux (Ubuntu/Debian):
+     # .venv/bin/playwright install-deps chromium
+
+   Windows:
+     .venv\Scripts\playwright install chromium
+
+3. Configurar el archivo .env para la base de datos (opcional):
+   - Si no creas ".env", la aplicación usa SQLite local automáticamente.
+   - Si deseas usar PostgreSQL, copia ".env.example" a ".env" y coloca tus datos:
+       Linux:   cp .env.example .env
+       Windows: copy .env.example .env
+
+     Ejemplo de Contenido en .env:
+       DB_CONNECTION=pgsql
+       DB_HOST=127.0.0.1
+       DB_PORT=5432
+       DB_DATABASE=qa_pasantias_db
+       DB_USERNAME=postgres
+       DB_PASSWORD=tu_contraseña
+
+     (La base de datos debe estar creada en PostgreSQL antes de iniciar).
+
+4. Ejecutar la aplicación:
+
+   Linux / macOS:
+     .venv/bin/streamlit run dashboard.py
+
+   Windows:
+     .venv\Scripts\streamlit run dashboard.py
+
