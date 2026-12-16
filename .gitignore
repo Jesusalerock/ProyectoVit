@@ -27,6 +27,8 @@ Homestead.yaml
 Thumbs.db
 /reports
 /tests/screenshots
+/user_workspaces
+/data
 
 # Python & Virtual Environments
 .venv/

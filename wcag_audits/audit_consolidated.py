@@ -1,4 +1,5 @@
 import re
+import sys
 import json
 from urllib.parse import urlparse, urljoin
 from playwright.sync_api import sync_playwright
@@ -93,4 +94,5 @@ def run_consolidated_audit(start_url: str):
         print(f"========================================================\n")
 
 if __name__ == "__main__":
-    run_consolidated_audit("http://127.0.0.1:8000")
+    start_url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+    run_consolidated_audit(start_url)

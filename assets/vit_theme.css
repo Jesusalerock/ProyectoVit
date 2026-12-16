@@ -682,3 +682,9 @@ div[data-testid="stCheckbox"] label:not([data-selected="true"]):has(input[role="
 div[data-testid="stCheckbox"] label:has(input[role="switch"])>span+div>div {
     background-color: #F1F5F9 !important;
 }
+
+/* Ocultar el botón nativo duplicado de revelar contraseña en Edge/Chromium (deja solo el de Streamlit) */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none !important;
+}

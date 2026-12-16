@@ -265,24 +265,109 @@ div.stButton>button:first-child:hover {
 }
 
 /* 9. Entradas de Texto, Selectores y Formularios */
-div[data-baseweb="input"] {
-    background-color: #0F172A !important;
-    border: 1px solid #334155 !important;
-    border-radius: 6px !important;
+div[data-testid="stForm"] {
+    background-color: #131E32 !important;
+    border: 1px solid #1E293B !important;
+    border-radius: 10px !important;
 }
 
-div[data-baseweb="input"] input {
+div[data-testid="stFormSubmitButton"] button {
+    background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%) !important;
+    border: 1px solid #334155 !important;
     color: #F8FAFC !important;
 }
 
-div[data-baseweb="input"]:focus-within {
+div[data-testid="stFormSubmitButton"] button:hover {
+    background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%) !important;
+    border-color: #DC2626 !important;
+    color: #FFFFFF !important;
+}
+
+.stApp div[data-baseweb="input"],
+.stApp div[data-baseweb="base-input"],
+.stApp [data-testid="stTextInputRootElement"] {
+    background-color: #0F172A !important;
+    border-color: #334155 !important;
+    border-radius: 6px !important;
+}
+
+.stApp div[data-baseweb="input"],
+.stApp [data-testid="stTextInputRootElement"] {
+    border: 1px solid #334155 !important;
+}
+
+.stApp div[data-baseweb="input"] input,
+.stApp [data-testid="stTextInputRootElement"] input,
+.stApp [data-testid="stTextInputField"] {
+    background-color: #0F172A !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    caret-color: #38BDF8 !important;
+}
+
+.stApp div[data-baseweb="input"] input::placeholder,
+.stApp [data-testid="stTextInputRootElement"] input::placeholder,
+.stApp [data-testid="stTextInputField"]::placeholder,
+.stApp input::placeholder,
+.stApp textarea::placeholder {
+    color: #94A3B8 !important;
+    -webkit-text-fill-color: #94A3B8 !important;
+    opacity: 1 !important;
+}
+
+.stApp div[data-baseweb="input"] button,
+.stApp [data-testid="stTextInputRootElement"] button,
+.stApp button[aria-label="Show password"],
+.stApp button[aria-label="Hide password"],
+.stApp [data-testid="stTextInputClearButton"] {
+    background-color: transparent !important;
+    color: #E2E8F0 !important;
+    -webkit-text-fill-color: #E2E8F0 !important;
+    opacity: 1 !important;
+}
+
+.stApp div[data-baseweb="input"] button:hover,
+.stApp [data-testid="stTextInputRootElement"] button:hover,
+.stApp button[aria-label="Show password"]:hover,
+.stApp button[aria-label="Hide password"]:hover {
+    background-color: #1E293B !important;
+    color: #FFFFFF !important;
+    -webkit-text-fill-color: #FFFFFF !important;
+}
+
+.stApp div[data-baseweb="input"] button span,
+.stApp div[data-baseweb="input"] button svg,
+.stApp [data-testid="stTextInputRootElement"] button span,
+.stApp [data-testid="stTextInputRootElement"] button svg,
+.stApp [data-testid="stTextInputRootElement"] [data-testid="stIconMaterial"],
+.stApp button[aria-label="Show password"] span,
+.stApp button[aria-label="Hide password"] span,
+.stApp button[aria-label="Show password"] svg,
+.stApp button[aria-label="Hide password"] svg {
+    color: #E2E8F0 !important;
+    -webkit-text-fill-color: #E2E8F0 !important;
+    fill: #E2E8F0 !important;
+    opacity: 1 !important;
+}
+
+.stApp div[data-baseweb="input"]:focus-within,
+.stApp [data-testid="stTextInputRootElement"]:focus-within {
     border-color: #EF4444 !important;
 }
 
-textarea {
+.stApp textarea {
     background-color: #0F172A !important;
-    color: #E2E8F0 !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+    caret-color: #38BDF8 !important;
     border: 1px solid #334155 !important;
+}
+
+/* Instrucciones y textos auxiliares dentro de inputs y formularios */
+.stApp [data-testid="InputInstructions"],
+.stApp [data-testid="InputInstructions"] span {
+    color: #94A3B8 !important;
+    -webkit-text-fill-color: #94A3B8 !important;
 }
 
 /* Labels de los inputs */
@@ -295,8 +380,9 @@ textarea {
 
 /* Captions / helpers */
 .stCaption,
-div[data-testid="stCaptionContainer"] {
-    color: #64748B !important;
+div[data-testid="stCaptionContainer"],
+div[data-testid="stCaptionContainer"] p {
+    color: #94A3B8 !important;
 }
 
 /* 10. Bloques de Código y Consola Terminal */
@@ -306,9 +392,23 @@ div[data-testid="stCaptionContainer"] {
 }
 
 pre,
-code {
+code,
+div[data-testid="stCode"],
+div[data-testid="stCode"] > pre,
+div[data-testid="stCode"] > div,
+div[data-testid="stCode"] code {
     background-color: #0F172A !important;
     color: #E2E8F0 !important;
+}
+
+div[data-testid="stCode"] {
+    border: 1px solid #1E293B !important;
+    border-radius: 6px !important;
+}
+
+div[data-testid="stCode"] button {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
 }
 
 /* 11. Tarjeta de Conformidad (Tab 2) */
@@ -339,14 +439,30 @@ code {
     color: #FFFFFF !important;
 }
 
-/* 13. Expander de Streamlit */
-div[data-testid="stExpander"] {
+/* 13. Expander de Streamlit (mantener fondo oscuro en estado cerrado, hover y abierto) */
+div[data-testid="stExpander"],
+div[data-testid="stExpander"] details,
+div[data-testid="stExpander"] details[open],
+div[data-testid="stExpander"] details summary,
+div[data-testid="stExpander"] details summary:hover,
+div[data-testid="stExpander"] details summary:focus,
+div[data-testid="stExpander"] details[open] > summary,
+div[data-testid="stExpander"] [data-testid="stExpanderDetails"] {
     background-color: #131E32 !important;
+    color: #F8FAFC !important;
+}
+
+div[data-testid="stExpander"] {
     border: 1px solid #1E293B !important;
     border-radius: 8px !important;
 }
 
-div[data-testid="stExpander"] details summary {
+div[data-testid="stExpander"] details {
+    border-color: #1E293B !important;
+}
+
+div[data-testid="stExpander"] details summary svg {
+    fill: #F8FAFC !important;
     color: #F8FAFC !important;
 }
 
@@ -415,6 +531,24 @@ div[data-baseweb="select"]>div {
     color: #F8FAFC !important;
 }
 
+div[data-baseweb="popover"] > div,
+ul[data-baseweb="menu"] {
+    background-color: #0F172A !important;
+    border: 1px solid #334155 !important;
+    color: #F8FAFC !important;
+}
+
+ul[data-baseweb="menu"] li[role="option"] {
+    background-color: #0F172A !important;
+    color: #E2E8F0 !important;
+}
+
+ul[data-baseweb="menu"] li[role="option"]:hover,
+ul[data-baseweb="menu"] li[role="option"][aria-selected="true"] {
+    background-color: #1E293B !important;
+    color: #38BDF8 !important;
+}
+
 /* 19. Metric elements */
 div[data-testid="stMetric"] label,
 div[data-testid="stMetric"] div[data-testid="stMetricValue"] {
@@ -450,4 +584,66 @@ div[data-testid="stAlert"] {
 [data-testid="stElementToolbar"] svg {
     fill: #F8FAFC !important;
     color: #F8FAFC !important;
+}
+
+/* 22. Editor de celdas de st.data_editor (Glide Data Grid / #portal):
+       mantiene el mismo aspecto claro de la tabla al editar (fondo blanco, texto oscuro) */
+#portal .gdg-style,
+.gdg-style {
+    --gdg-bg-cell: #FFFFFF !important;
+    --gdg-text-dark: #0F172A !important;
+    --gdg-text-medium: #334155 !important;
+    --gdg-text-light: #64748B !important;
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+}
+
+#portal textarea,
+#portal input,
+.gdg-clip-region textarea.gdg-input,
+.gdg-clip-region input.gdg-input,
+.gdg-growing-entry textarea,
+textarea.gdg-input,
+input.gdg-input {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+    caret-color: #0F172A !important;
+    border: none !important;
+}
+
+#portal textarea::selection,
+#portal input::selection,
+textarea.gdg-input::selection,
+input.gdg-input::selection {
+    background-color: #BFDBFE !important;
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+}
+
+#portal .glide-select,
+#portal .glide-select div,
+#portal .glide-select span,
+#portal .glide-select input {
+    color: #0F172A !important;
+    -webkit-text-fill-color: #0F172A !important;
+}
+
+#portal .glide-select > div,
+#portal .glide-select [class*="-control"],
+#portal .glide-select [class*="-menu"] {
+    background-color: #FFFFFF !important;
+    border-color: #CBD5E1 !important;
+    color: #0F172A !important;
+}
+
+#portal .glide-select [class*="-option"] {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+}
+
+#portal .glide-select [class*="-option"]:hover,
+#portal .glide-select [class*="-option"][aria-selected="true"] {
+    background-color: #E2E8F0 !important;
+    color: #0B2545 !important;
 }

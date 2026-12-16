@@ -6,14 +6,43 @@ from urllib.parse import urlparse
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 
+from api_contract_validator import (
+    build_endpoint_url,
+    detect_auth_mode,
+    evaluate_api_contract,
+    get_valid_contracts,
+    normalize_expected_status,
+    normalize_method,
+    resolve_api_auth_headers,
+)
+
+
+def _get_screenshots_dir():
+    env_dir = os.environ.get("QA_SCREENSHOTS_DIR")
+    if env_dir and env_dir.strip():
+        return os.path.abspath(env_dir.strip())
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(script_dir, 'tests', 'screenshots')
+
+
+def _get_report_path():
+    env_path = os.environ.get("QA_REPORT_PATH")
+    if env_path and env_path.strip():
+        return os.path.abspath(env_path.strip())
+    return os.path.join('reports', 'reporte_qa.json')
+
 
 def load_config():
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates = [
+    candidates = []
+    env_cfg = os.environ.get("QA_CONFIG_PATH")
+    if env_cfg and env_cfg.strip():
+        candidates.append(env_cfg.strip())
+    candidates.extend([
         os.path.join(script_dir, 'qa.config.json'),
         os.path.join(os.getcwd(), 'qa.config.json'),
         'qa.config.json'
-    ]
+    ])
     
     for path in candidates:
         if os.path.exists(path):
@@ -105,12 +134,14 @@ def analyze_source_code_metrics(root_dir):
     IGNORED_DIRS = {
         '.venv', 'venv', 'node_modules', 'vendor', '.git', 
         'storage', 'public/build', 'dist', 'reports', '__pycache__',
-        'tests', 'wcag_audits', 'assets', '.gemini', '.pytest_cache', 'cache'
+        'tests', 'wcag_audits', 'assets', '.gemini', '.pytest_cache', 'cache',
+        'user_workspaces', 'data'
     }
 
     # Herramientas del entorno de pruebas y dashboard que no forman parte del código auditado
     IGNORED_FILES = {
         'generate_qa_report.py', 'dashboard.py', 'config_editor.py',
+        'api_contract_validator.py', 'auth_manager.py', 'admin_panel.py',
         'take_screenshot.py', 'test.py'
     }
 
@@ -159,120 +190,60 @@ def analyze_source_code_metrics(root_dir):
 # ==========================================
 
 def _build_endpoint_url(origin, raw_endpoint):
-    ep = str(raw_endpoint or "").strip()
-    if ep.startswith(("http://", "https://")):
-        return ep
-    return f"{origin}/{ep.lstrip('/')}"
+    return build_endpoint_url(origin, raw_endpoint)
 
 
 def _evaluate_api_contract(page, origin, headers_json, contract):
-    raw_ep = str(contract.get("endpoint", "") or "").strip()
-    full_ep = _build_endpoint_url(origin, raw_ep)
-    raw_fields = contract.get("required_fields", ["id"])
-    campos_requeridos = raw_fields if isinstance(raw_fields, list) else []
-
-    try:
-        res = page.request.get(full_ep, headers=headers_json)
-        http_status = res.status
-        if http_status != 200:
-            return {
-                "ruta": raw_ep,
-                "endpoint": full_ep,
-                "estado": "FAIL",
-                "http_status": http_status,
-                "campos_requeridos": campos_requeridos,
-                "campos_faltantes": [],
-                "razon": f"Error HTTP {http_status}: Estado no exitoso.",
-            }
-
-        data = res.json()
-        target_obj = data[0] if isinstance(data, list) and len(data) > 0 else data
-        if isinstance(data, list) and len(data) == 0:
-            if campos_requeridos:
-                return {
-                    "ruta": raw_ep,
-                    "endpoint": full_ep,
-                    "estado": "FAIL",
-                    "http_status": http_status,
-                    "campos_requeridos": campos_requeridos,
-                    "campos_faltantes": campos_requeridos,
-                    "razon": f"Respuesta JSON vacía ([]). Faltan campos: {campos_requeridos}.",
-                }
-        elif not isinstance(target_obj, dict):
-            if campos_requeridos:
-                return {
-                    "ruta": raw_ep,
-                    "endpoint": full_ep,
-                    "estado": "FAIL",
-                    "http_status": http_status,
-                    "campos_requeridos": campos_requeridos,
-                    "campos_faltantes": campos_requeridos,
-                    "razon": "La respuesta JSON no es un objeto válido para validar campos.",
-                }
-
-        missing = [c for c in campos_requeridos if c not in target_obj] if isinstance(target_obj, dict) else []
-        if missing:
-            return {
-                "ruta": raw_ep,
-                "endpoint": full_ep,
-                "estado": "FAIL",
-                "http_status": http_status,
-                "campos_requeridos": campos_requeridos,
-                "campos_faltantes": missing,
-                "razon": f"Contrato de API violado. Faltan campos: {missing}.",
-            }
-
-        return {
-            "ruta": raw_ep,
-            "endpoint": full_ep,
-            "estado": "PASS",
-            "http_status": http_status,
-            "campos_requeridos": campos_requeridos,
-            "campos_faltantes": [],
-            "razon": "El contrato de la API se cumple correctamente (Estructura JSON válida).",
-        }
-    except Exception as e:
-        return {
-            "ruta": raw_ep,
-            "endpoint": full_ep,
-            "estado": "FAIL",
-            "http_status": None,
-            "campos_requeridos": campos_requeridos,
-            "campos_faltantes": [],
-            "razon": f"Excepción al evaluar API: {str(e)}",
-        }
+    return evaluate_api_contract(contract, origin, headers_json, page=page)
 
 
 def check_backend_integrations_playwright(page, base_url, config=None):
     parsed = urlparse(base_url)
     origin = f"{parsed.scheme}://{parsed.netloc}"
-    headers_json = {"Accept": "application/json"}
 
     if config is None:
         config = load_config()
 
-    raw_contracts = config.get("api_contracts", [])
-    api_contracts = [
-        c for c in raw_contracts
-        if isinstance(c, dict) and str(c.get("endpoint", "") or "").strip()
-    ] if isinstance(raw_contracts, list) else []
+    headers_json, auth_error = resolve_api_auth_headers(config, base_url)
+    if auth_error:
+        sys.stderr.write(f"[API AUTH ERROR] {auth_error}\n")
+
+    api_contracts = get_valid_contracts(config)
     db_config = config.get("db_check", {})
 
     if api_contracts or db_config.get("endpoint"):
         contratos_detalle = []
         if api_contracts:
-            for contract in api_contracts:
-                resultado = _evaluate_api_contract(page, origin, headers_json, contract)
-                contratos_detalle.append(resultado)
-                sys.stderr.write(
-                    f"[API CONTRACT] {resultado['estado']} | {resultado['endpoint']} "
-                    f"(HTTP {resultado['http_status']}) -> {resultado['razon']}\n"
-                )
+            if auth_error:
+                for contract in api_contracts:
+                    raw_ep = str(contract.get("endpoint", "") or "").strip()
+                    method = normalize_method(contract.get("method", "GET"))
+                    expected_status = normalize_expected_status(contract.get("expected_status", 200))
+                    full_ep = _build_endpoint_url(origin, raw_ep)
+                    contratos_detalle.append({
+                        "metodo": method,
+                        "ruta": raw_ep,
+                        "endpoint": full_ep,
+                        "estado": "FAIL",
+                        "http_status": None,
+                        "http_esperado": expected_status,
+                        "campos_requeridos": contract.get("required_fields", []),
+                        "campos_faltantes": [],
+                        "razon": f"Autenticación API fallida: {auth_error}",
+                    })
+            else:
+                for contract in api_contracts:
+                    resultado = _evaluate_api_contract(page, origin, headers_json, contract)
+                    contratos_detalle.append(resultado)
+                    sys.stderr.write(
+                        f"[API CONTRACT] {resultado['estado']} | {resultado['metodo']} {resultado['endpoint']} "
+                        f"(HTTP {resultado['http_status']}/{resultado['http_esperado']}) -> {resultado['razon']}\n"
+                    )
 
             passed_count = sum(1 for c in contratos_detalle if c["estado"] == "PASS")
             failed_items = [c for c in contratos_detalle if c["estado"] == "FAIL"]
             pact_status = "PASS" if not failed_items else "FAIL"
-            pact_endpoint = ", ".join(c["endpoint"] for c in contratos_detalle)
+            pact_endpoint = ", ".join(f"{c['metodo']} {c['endpoint']}" for c in contratos_detalle)
             if len(contratos_detalle) == 1:
                 pact_razon = contratos_detalle[0]["razon"]
             elif not failed_items:
@@ -280,7 +251,7 @@ def check_backend_integrations_playwright(page, base_url, config=None):
             else:
                 pact_razon = (
                     f"{len(failed_items)}/{len(contratos_detalle)} contratos fallaron: "
-                    + "; ".join(f"{c['ruta']}: {c['razon']}" for c in failed_items)
+                    + "; ".join(f"{c['metodo']} {c['ruta']}: {c['razon']}" for c in failed_items)
                 )
         else:
             pact_status = "SKIPPED"
@@ -292,15 +263,18 @@ def check_backend_integrations_playwright(page, base_url, config=None):
         db_status, db_endpoint, db_razon = "FAIL", "N/A", ""
         if db_config.get("endpoint"):
             db_endpoint = _build_endpoint_url(origin, db_config['endpoint'])
-            try:
-                res_db = page.request.get(db_endpoint, headers=headers_json)
-                if res_db.status != 200:
-                    db_razon = f"Fallo en conexión DB (HTTP {res_db.status})."
-                else:
-                    db_status = "PASS"
-                    db_razon = "Conexión a base de datos activa y consultas SQL ejecutadas sin errores."
-            except Exception as e:
-                db_razon = f"Excepción DB: {str(e)}"
+            if auth_error:
+                db_razon = f"Autenticación API fallida antes de verificar DB: {auth_error}"
+            else:
+                try:
+                    res_db = page.request.get(db_endpoint, headers=headers_json)
+                    if res_db.status != 200:
+                        db_razon = f"Fallo en conexión DB (HTTP {res_db.status})."
+                    else:
+                        db_status = "PASS"
+                        db_razon = "Conexión a base de datos activa y consultas SQL ejecutadas sin errores."
+                except Exception as e:
+                    db_razon = f"Excepción DB: {str(e)}"
         else:
             db_status = "SKIPPED"
             db_razon = "No se definió endpoint de BD en qa.config.json."
@@ -449,9 +423,8 @@ def audit_target_site(url, config=None):
 
     empty_dom = {"textNodes": [], "images": [], "inputs": [], "headings": []}
 
-    # Preparar rutas de evidencias visuales y limpiar capturas anteriores
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    screenshots_dir = os.path.join(script_dir, 'tests', 'screenshots')
+    # Preparar rutas de evidencias visuales aisladas por usuario y limpiar capturas anteriores
+    screenshots_dir = _get_screenshots_dir()
     os.makedirs(screenshots_dir, exist_ok=True)
     path_antes = os.path.join(screenshots_dir, '1_antes_faker.png')
     path_despues = os.path.join(screenshots_dir, '2_despues_faker.png')
@@ -498,8 +471,8 @@ def audit_target_site(url, config=None):
                 }
                 return empty_dom, error_faker, error_backend, navigation_error
 
-            # Flujo opcional de Login
-            if config and config.get("auth", {}).get("enabled", False):
+            # Flujo opcional de Login vía Interfaz UI (solo cuando auth.mode == 'ui')
+            if config and detect_auth_mode(config.get("auth", {})) == "ui":
                 auth_cfg = config["auth"]
                 try:
                     page.goto(auth_cfg["login_url"], wait_until='domcontentloaded', timeout=8000)
@@ -700,15 +673,9 @@ def run_wcag_21_rules(dom_data):
 
 if __name__ == '__main__':
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    config_file = os.path.join(script_dir, 'qa.config.json')
-    config = {}
-
-    if os.path.exists(config_file):
-        try:
-            with open(config_file, 'r', encoding='utf-8') as f:
-                config = json.load(f)
-        except Exception:
-            config = {}
+    config = load_config()
+    report_path = _get_report_path()
+    screenshots_dir = _get_screenshots_dir()
 
     if len(sys.argv) > 1:
         raw_url = sys.argv[1]
@@ -746,8 +713,8 @@ if __name__ == '__main__':
 
         pass_count = total_auditados - len([i for i in fail_items if i.get("estado") == "FAIL"])
 
-        rel_antes = os.path.join('tests', 'screenshots', '1_antes_faker.png')
-        rel_despues = os.path.join('tests', 'screenshots', '2_despues_faker.png')
+        abs_antes = os.path.join(screenshots_dir, '1_antes_faker.png')
+        abs_despues = os.path.join(screenshots_dir, '2_despues_faker.png')
         
         report = {
             "fecha_ejecucion": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -772,13 +739,13 @@ if __name__ == '__main__':
             "automatizacion_faker": faker_summary,
             "fallos_accesibilidad": fail_items,
             "evidencias": {
-                "captura_antes": rel_antes if os.path.exists(os.path.join(script_dir, rel_antes)) else None,
-                "captura_despues": rel_despues if os.path.exists(os.path.join(script_dir, rel_despues)) else None
+                "captura_antes": abs_antes if os.path.exists(abs_antes) else None,
+                "captura_despues": abs_despues if os.path.exists(abs_despues) else None
             }
         }
 
-        os.makedirs('reports', exist_ok=True)
-        with open('reports/reporte_qa.json', 'w', encoding='utf-8') as f:
+        os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
+        with open(report_path, 'w', encoding='utf-8') as f:
             json.dump(report, f, indent=4, ensure_ascii=False)
 
         sys.stdout.write(json.dumps(report, indent=4, ensure_ascii=False))
@@ -815,8 +782,8 @@ if __name__ == '__main__':
                 "captura_despues": None
             }
         }
-        os.makedirs('reports', exist_ok=True)
-        with open('reports/reporte_qa.json', 'w', encoding='utf-8') as f:
+        os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
+        with open(report_path, 'w', encoding='utf-8') as f:
             json.dump(fallback_report, f, indent=4, ensure_ascii=False)
 
         sys.stdout.write(json.dumps(fallback_report, indent=4, ensure_ascii=False))
