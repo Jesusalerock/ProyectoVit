@@ -77,6 +77,64 @@ def _contracts_to_df(apis):
     )
 
 
+def _normalize_saved_urls(raw_urls):
+    seen = set()
+    cleaned = []
+    if isinstance(raw_urls, list):
+        for item in raw_urls:
+            val = str(item or "").strip()
+            if val and val not in seen:
+                seen.add(val)
+                cleaned.append(val)
+    return cleaned
+
+
+def _on_select_saved_url():
+    chosen = st.session_state.get("cfg_saved_url_select", "__manual__")
+    if chosen and chosen != "__manual__":
+        st.session_state["cfg_target_url"] = chosen
+
+
+def _on_save_current_url(cfg, config_path, user):
+    candidate = st.session_state.get("cfg_target_url", "").strip()
+    saved_urls = list(st.session_state.get("cfg_saved_urls", []))
+    if not candidate:
+        st.session_state["cfg_url_feedback"] = ("warning", "⚠️ Escribe una URL antes de guardarla.")
+        return
+    if candidate in saved_urls:
+        st.session_state["cfg_saved_url_select"] = candidate
+        st.session_state["cfg_url_feedback"] = ("info", "ℹ️ Esa URL ya se encontraba guardada.")
+        return
+    new_saved = saved_urls + [candidate]
+    st.session_state["cfg_saved_urls"] = new_saved
+    st.session_state["cfg_saved_url_select"] = candidate
+    _persist_saved_urls(cfg, new_saved, config_path, user)
+    st.session_state["cfg_url_feedback"] = ("success", f"✅ URL guardada: `{candidate}`")
+
+
+def _on_delete_saved_url(cfg, config_path, user):
+    selected = st.session_state.get("cfg_saved_url_select", "__manual__")
+    saved_urls = list(st.session_state.get("cfg_saved_urls", []))
+    if not selected or selected == "__manual__":
+        return
+    new_saved = [u for u in saved_urls if u != selected]
+    st.session_state["cfg_saved_urls"] = new_saved
+    st.session_state["cfg_saved_url_select"] = "__manual__"
+    _persist_saved_urls(cfg, new_saved, config_path, user)
+    st.session_state["cfg_url_feedback"] = ("info", f"🗑️ URL eliminada de tus guardadas: `{selected}`")
+
+
+def _persist_saved_urls(cfg, saved_urls, config_path=CONFIG_PATH_DEFAULT, user=None):
+    updated = dict(cfg or {})
+    updated["saved_urls"] = list(saved_urls)
+    if user is not None:
+        save_user_config(user["id"], user["username"], updated)
+    else:
+        os.makedirs(os.path.dirname(os.path.abspath(config_path)), exist_ok=True)
+        with open(config_path, "w", encoding="utf-8") as f:
+            json.dump(updated, f, indent=4, ensure_ascii=False)
+
+
 def _init_state(cfg):
     apis = cfg.get("api_contracts", [])
     auth_cfg = cfg.get("auth", {}) if isinstance(cfg.get("auth"), dict) else {}
@@ -94,7 +152,11 @@ def _init_state(cfg):
     else:
         login_payload_str = '{\n  "email": "",\n  "password": ""\n}'
 
-    st.session_state["cfg_target_url"] = cfg.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
+    target_val = cfg.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
+    saved_urls = _normalize_saved_urls(cfg.get("saved_urls", []))
+    st.session_state["cfg_target_url"] = target_val
+    st.session_state["cfg_saved_urls"] = saved_urls
+    st.session_state["cfg_saved_url_select"] = target_val if target_val in saved_urls else "__manual__"
     st.session_state["cfg_api_df"] = _contracts_to_df(apis)
     st.session_state["cfg_db_endpoint"] = cfg.get("db_check", {}).get("endpoint", "")
 
@@ -121,6 +183,7 @@ def _init_state(cfg):
     st.session_state["cfg_auth_user"] = str(creds.get("user", "") or "")
     st.session_state["cfg_auth_pass"] = str(creds.get("pass", "") or "")
     st.session_state.pop("cfg_auth_test_result", None)
+    st.session_state.pop("cfg_url_feedback", None)
     st.session_state["cfg_synced"] = True
 
 
@@ -234,6 +297,8 @@ def _build_payload(edited_api_df=None):
 
     payload = {
         "target_url": url_val,
+        "saved_urls": _normalize_saved_urls(st.session_state.get("cfg_saved_urls", [])),
+        "dark_mode": bool(st.session_state.get("vit_dark_mode", False)),
         "api_contracts": api_list,
         "db_check": db_dict,
         "auth": auth_dict,
@@ -283,12 +348,63 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
     """, unsafe_allow_html=True)
 
     st.markdown("##### 🌐 URL Base / Objetivo a Auditar")
-    st.text_input(
-        "Dirección Web o Host Base de la API:",
-        key="cfg_target_url",
-        placeholder="http://127.0.0.1:8000/qa-sandbox",
-        help="URL base (HTTP o HTTPS) usada para resolver rutas relativas de los contratos API y ejecutar auditorías.",
-    )
+    saved_urls = list(st.session_state.get("cfg_saved_urls", []))
+    if saved_urls:
+        url_options = ["__manual__"] + saved_urls
+        if st.session_state.get("cfg_saved_url_select") not in url_options:
+            st.session_state["cfg_saved_url_select"] = "__manual__"
+
+        sel_col, del_col = st.columns([5.2, 0.8])
+        with sel_col:
+            st.selectbox(
+                "URLs Guardadas (Acceso Rápido):",
+                options=url_options,
+                format_func=lambda u: "✍️ Escribir URL manualmente" if u == "__manual__" else f"🌐 {u}",
+                key="cfg_saved_url_select",
+                on_change=_on_select_saved_url,
+                help="Selecciona una URL guardada para rellenar automáticamente el campo inferior.",
+            )
+        with del_col:
+            selected_saved = st.session_state.get("cfg_saved_url_select", "__manual__")
+            st.markdown("<div style='height: 1.72rem;'></div>", unsafe_allow_html=True)
+            st.button(
+                "🗑️",
+                key="cfg_del_saved_url_btn",
+                disabled=(selected_saved == "__manual__"),
+                help="Eliminar la URL seleccionada de tus guardadas",
+                use_container_width=True,
+                on_click=_on_delete_saved_url,
+                args=(cfg, config_path, user),
+            )
+
+    url_col, save_url_col = st.columns([4.6, 1.4])
+    with url_col:
+        st.text_input(
+            "Dirección Web o Host Base de la API:",
+            key="cfg_target_url",
+            placeholder="http://127.0.0.1:8000/qa-sandbox",
+            help="URL base (HTTP o HTTPS) usada para resolver rutas relativas de los contratos API y ejecutar auditorías.",
+        )
+    with save_url_col:
+        st.markdown("<div style='height: 1.72rem;'></div>", unsafe_allow_html=True)
+        st.button(
+            "⭐ Guardar URL",
+            key="cfg_save_url_btn",
+            use_container_width=True,
+            help="Guarda esta dirección en tu lista rápida sin perder el resto del formulario.",
+            on_click=_on_save_current_url,
+            args=(cfg, config_path, user),
+        )
+
+    url_fb = st.session_state.pop("cfg_url_feedback", None)
+    if url_fb:
+        fb_level, fb_msg = url_fb
+        if fb_level == "success":
+            st.success(fb_msg)
+        elif fb_level == "warning":
+            st.warning(fb_msg)
+        else:
+            st.info(fb_msg)
 
     st.markdown("##### 📑 Contratos API")
     st.caption(
@@ -454,7 +570,7 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
             st.error(f"⚠️ {err}")
 
     if auth_active:
-        if st.button("🧪 Testing", key="cfg_auth_test_btn", use_container_width=True):
+        if st.button("🧪 Test de autenticación", key="cfg_auth_test_btn", use_container_width=True):
             with st.spinner("Probando conexión de autenticación..."):
                 ok, cmd_label, log_text = run_auth_connection_test(payload)
                 st.session_state["cfg_auth_test_result"] = (ok, cmd_label, log_text)

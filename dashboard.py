@@ -19,6 +19,7 @@ from auth_manager import (
     load_user_config,
     register_user,
     revoke_session,
+    save_user_config,
     validate_session,
 )
 from config_editor import render_config_editor
@@ -32,15 +33,56 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Inicializar tema desde los query params (modo claro por defecto)
-if "vit_dark_mode" not in st.session_state:
+# ==============================================================================
+# AUTENTICACIÓN MULTIUSUARIO Y GESTIÓN DE SESIÓN AISLADA
+# ==============================================================================
+
+def _resolve_authenticated_user():
+    session_token = st.session_state.get("auth_session_token") or st.query_params.get("session")
+    if session_token:
+        user = validate_session(str(session_token))
+        if user:
+            st.session_state["auth_session_token"] = str(session_token)
+            st.session_state["auth_user"] = user
+            if st.query_params.get("session") != str(session_token):
+                st.query_params["session"] = str(session_token)
+            return user
+        st.session_state.pop("auth_session_token", None)
+        st.session_state.pop("auth_user", None)
+        st.query_params.pop("session", None)
+    return None
+
+
+current_user = _resolve_authenticated_user()
+active_config = load_user_config(current_user["id"], current_user["username"]) if current_user else None
+
+if current_user is not None:
+    if st.session_state.get("dark_mode_synced_user") != current_user["username"]:
+        if isinstance(active_config, dict) and "dark_mode" in active_config:
+            st.session_state["vit_dark_mode"] = bool(active_config.get("dark_mode", False))
+        elif "vit_dark_mode" not in st.session_state:
+            st.session_state["vit_dark_mode"] = str(st.query_params.get("theme", "")).lower() == "dark"
+        st.session_state["dark_mode_synced_user"] = current_user["username"]
+elif "vit_dark_mode" not in st.session_state:
     st.session_state["vit_dark_mode"] = str(st.query_params.get("theme", "")).lower() == "dark"
 
+
 def _sync_theme_query_param():
-    if st.session_state.get("vit_dark_mode", False):
+    is_dark = bool(st.session_state.get("vit_dark_mode", False))
+    if is_dark:
         st.query_params["theme"] = "dark"
     else:
         st.query_params.pop("theme", None)
+    user_obj = st.session_state.get("auth_user")
+    if user_obj:
+        cfg_obj = load_user_config(user_obj["id"], user_obj["username"])
+        if isinstance(cfg_obj, dict) and cfg_obj.get("dark_mode") != is_dark:
+            updated_cfg = dict(cfg_obj)
+            updated_cfg["dark_mode"] = is_dark
+            save_user_config(user_obj["id"], user_obj["username"], updated_cfg)
+
+
+_sync_theme_query_param()
 
 # Cargar estilos base y modo oscuro si está activado
 css_file = "assets/vit_theme.css"
@@ -63,31 +105,11 @@ vit_logo_b64 = get_base64_image(logo_path)
 active_logo_b64 = vit_logo_b64
 
 
-# ==============================================================================
-# AUTENTICACIÓN MULTIUSUARIO Y GESTIÓN DE SESIÓN AISLADA
-# ==============================================================================
-
-def _resolve_authenticated_user():
-    session_token = st.session_state.get("auth_session_token") or st.query_params.get("session")
-    if session_token:
-        user = validate_session(str(session_token))
-        if user:
-            st.session_state["auth_session_token"] = str(session_token)
-            st.session_state["auth_user"] = user
-            if st.query_params.get("session") != str(session_token):
-                st.query_params["session"] = str(session_token)
-            return user
-        st.session_state.pop("auth_session_token", None)
-        st.session_state.pop("auth_user", None)
-        st.query_params.pop("session", None)
-    return None
-
-
 def _logout_current_user():
     token = st.session_state.get("auth_session_token") or st.query_params.get("session")
     if token:
         revoke_session(str(token))
-    for k in ("auth_session_token", "auth_user", "cfg_synced", "cfg_synced_user", "cfg_api_editor", "show_admin_panel"):
+    for k in ("auth_session_token", "auth_user", "cfg_synced", "cfg_synced_user", "cfg_api_editor", "show_admin_panel", "dark_mode_synced_user"):
         st.session_state.pop(k, None)
     st.query_params.pop("session", None)
     st.rerun()
@@ -198,14 +220,14 @@ def _render_login_gate():
     st.stop()
 
 
-current_user = _resolve_authenticated_user()
 if not current_user:
     _render_login_gate()
 
 # 2. Carga de configuración y workspace aislado del usuario autenticado
 workspace = get_user_workspace(current_user["username"])
 workspace_env = build_workspace_env(workspace)
-active_config = load_user_config(current_user["id"], current_user["username"])
+if active_config is None:
+    active_config = load_user_config(current_user["id"], current_user["username"])
 target_url = active_config.get("target_url", "http://127.0.0.1:8000/qa-sandbox")
 db_info = get_db_status()
 
@@ -545,6 +567,19 @@ else:
                 mime="application/json",
                 use_container_width=True
             )
+            show_report_json = st.toggle(
+                "👁️ Ver JSON en pantalla",
+                key="reports_show_inline",
+                help="Muestra el JSON completo del dictamen actual sin necesidad de descargarlo.",
+            )
+
+        if show_report_json:
+            st.markdown("---")
+            st.markdown("##### 🧾 JSON Completo del Dictamen")
+            if not report:
+                st.info("ℹ️ Aún no hay un reporte generado en tu espacio. Pulsa **📊 Ejecutar Dictamen Completo para URL Objetivo** para generar uno.")
+            else:
+                st.code(json.dumps(report, indent=4, ensure_ascii=False), language="json")
 
         if pact_resultados:
             st.markdown("---")

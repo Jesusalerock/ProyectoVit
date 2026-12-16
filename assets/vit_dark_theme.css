@@ -250,18 +250,26 @@ div.vit-section-desc,
 }
 
 /* 8. Botones Industriales */
-div.stButton>button:first-child {
+div.stButton button,
+div[data-testid="stButton"] button {
     background: linear-gradient(180deg, #1E293B 0%, #0F172A 100%) !important;
     border: 1px solid #334155 !important;
     color: #F8FAFC !important;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
 }
 
-div.stButton>button:first-child:hover {
+div.stButton button:hover:not(:disabled),
+div[data-testid="stButton"] button:hover:not(:disabled) {
     background: linear-gradient(180deg, #DC2626 0%, #991B1B 100%) !important;
     border-color: #DC2626 !important;
     color: #FFFFFF !important;
     box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4) !important;
+}
+
+div.stButton button:disabled,
+div[data-testid="stButton"] button:disabled {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
 }
 
 /* 9. Entradas de Texto, Selectores y Formularios */
@@ -521,20 +529,36 @@ hr {
 }
 
 /* 18. Selectbox dropdown */
-div[data-baseweb="select"] {
-    background-color: #0F172A !important;
-}
-
-div[data-baseweb="select"]>div {
+div[data-baseweb="select"],
+div[data-baseweb="select"]>div,
+[data-testid="stSelectbox"] .react-aria-ComboBox>div[role="group"] {
     background-color: #0F172A !important;
     border-color: #334155 !important;
     color: #F8FAFC !important;
 }
 
+[data-testid="stSelectbox"] input[role="combobox"] {
+    background-color: transparent !important;
+    color: #F8FAFC !important;
+    -webkit-text-fill-color: #F8FAFC !important;
+}
+
+[data-testid="stSelectbox"] button[aria-label="Open"] {
+    background-color: transparent !important;
+    color: #E2E8F0 !important;
+}
+
+[data-testid="stSelectbox"] svg {
+    fill: #E2E8F0 !important;
+    color: #E2E8F0 !important;
+}
+
 div[data-baseweb="popover"] > div,
-ul[data-baseweb="menu"] {
+ul[data-baseweb="menu"],
+[role="listbox"],
+[role="listbox"] [role="option"] {
     background-color: #0F172A !important;
-    border: 1px solid #334155 !important;
+    border-color: #334155 !important;
     color: #F8FAFC !important;
 }
 
@@ -544,7 +568,10 @@ ul[data-baseweb="menu"] li[role="option"] {
 }
 
 ul[data-baseweb="menu"] li[role="option"]:hover,
-ul[data-baseweb="menu"] li[role="option"][aria-selected="true"] {
+ul[data-baseweb="menu"] li[role="option"][aria-selected="true"],
+[role="listbox"] [role="option"]:hover,
+[role="listbox"] [role="option"][data-focused="true"],
+[role="listbox"] [role="option"][aria-selected="true"] {
     background-color: #1E293B !important;
     color: #38BDF8 !important;
 }
