@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import time
 from urllib.parse import urlparse
 
 import requests
@@ -163,13 +164,24 @@ def _format_auth_header_value(token, prefix):
     return clean_token
 
 
-def resolve_api_auth_headers(config, base_url=None, timeout=15):
+def _mask_secret(secret):
+    text = str(secret or "").strip()
+    if len(text) <= 8:
+        return "***" if text else ""
+    return f"{text[:6]}...{text[-4:]} ({len(text)} chars)"
+
+
+def resolve_api_auth_headers(config, base_url=None, timeout=15, trace=None):
     """
     Construye los encabezados de autenticación para APIs (token estático, API Key,
     Basic Auth o login dinámico contra endpoint de backend).
 
     Retorna: (headers_dict, error_msg_or_None)
     """
+    def _log(msg):
+        if trace is not None:
+            trace.append(msg)
+
     headers = {"Accept": "application/json"}
     auth_cfg = (config or {}).get("auth", {}) if isinstance(config, dict) else {}
     mode = detect_auth_mode(auth_cfg)
@@ -180,18 +192,25 @@ def resolve_api_auth_headers(config, base_url=None, timeout=15):
     if mode == "bearer_token":
         token = str(auth_cfg.get("token", "") or "").strip()
         if not token:
-            return headers, "Autenticación Bearer Token habilitada pero el campo 'token' está vacío."
+            msg = "Autenticación Bearer Token habilitada pero el campo 'token' está vacío."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
         header_name = str(auth_cfg.get("header_name") or "Authorization").strip()
         prefix = auth_cfg.get("token_prefix", "Bearer")
-        headers[header_name] = _format_auth_header_value(token, prefix)
+        formatted = _format_auth_header_value(token, prefix)
+        headers[header_name] = formatted
+        _log(f"[OK] Header construido -> {header_name}: {_mask_secret(formatted)}")
         return headers, None
 
     if mode == "api_key":
         header_name = str(auth_cfg.get("header_name") or "X-API-Key").strip()
         api_key = str(auth_cfg.get("token") or auth_cfg.get("api_key") or "").strip()
         if not api_key:
-            return headers, f"Autenticación API Key habilitada pero no se suministró clave para '{header_name}'."
+            msg = f"Autenticación API Key habilitada pero no se suministró clave para '{header_name}'."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
         headers[header_name] = api_key
+        _log(f"[OK] Header construido -> {header_name}: {_mask_secret(api_key)}")
         return headers, None
 
     if mode == "basic":
@@ -199,23 +218,35 @@ def resolve_api_auth_headers(config, base_url=None, timeout=15):
         user = str(creds.get("user", "") or "")
         password = str(creds.get("pass", "") or "")
         if not user:
-            return headers, "Autenticación Basic Auth habilitada pero el usuario está vacío."
+            msg = "Autenticación Basic Auth habilitada pero el usuario está vacío."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
         encoded = base64.b64encode(f"{user}:{password}".encode("utf-8")).decode("ascii")
         headers["Authorization"] = f"Basic {encoded}"
+        _log(f"[OK] Basic Auth codificado para usuario '{user}' -> Authorization: Basic {_mask_secret(encoded)}")
         return headers, None
 
     if mode == "api_login":
         raw_login_url = str(auth_cfg.get("login_url", "") or "").strip()
         if not raw_login_url:
-            return headers, "Autenticación por API habilitada pero 'login_url' está vacía."
+            msg = "Autenticación por API habilitada pero 'login_url' está vacía."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
 
         origin = normalize_origin(base_url or (config or {}).get("target_url"))
         login_url = build_endpoint_url(origin, raw_login_url)
         login_method = normalize_method(auth_cfg.get("login_method", "POST"))
         login_payload, payload_err = parse_json_payload(auth_cfg.get("login_payload"))
         if payload_err:
-            return headers, f"Error en login_payload de autenticación API: {payload_err}"
+            msg = f"Error en login_payload de autenticación API: {payload_err}"
+            _log(f"[ERROR] {msg}")
+            return headers, msg
 
+        payload_keys = list(login_payload.keys()) if isinstance(login_payload, dict) else type(login_payload).__name__
+        _log(f"[STEP 1] Petición {login_method} -> {login_url}")
+        _log(f"[STEP 2] Payload JSON (claves: {payload_keys}, Content-Type: application/json)")
+
+        t0 = time.perf_counter()
         try:
             resp = requests.request(
                 method=login_method,
@@ -224,19 +255,31 @@ def resolve_api_auth_headers(config, base_url=None, timeout=15):
                 json=login_payload if login_payload is not None else {},
                 timeout=timeout,
             )
+            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            _log(f"[STEP 3] Respuesta recibida: HTTP {resp.status_code} ({elapsed_ms} ms)")
         except Exception as exc:
-            return headers, f"No se pudo autenticar contra '{login_url}': {exc}"
+            msg = f"No se pudo autenticar contra '{login_url}': {exc}"
+            _log(f"[ERROR] {msg}")
+            return headers, msg
 
         if not (200 <= resp.status_code < 300):
-            return headers, f"Fallo al obtener token en '{login_url}' (HTTP {resp.status_code})."
+            preview = (resp.text or "").strip().replace("\n", " ")[:180]
+            msg = f"Fallo al obtener token en '{login_url}' (HTTP {resp.status_code})."
+            _log(f"[ERROR] {msg}" + (f" Respuesta: {preview}" if preview else ""))
+            return headers, msg
 
         try:
             body = resp.json()
+            top_keys = list(body.keys()) if isinstance(body, dict) else type(body).__name__
+            _log(f"[STEP 4] JSON válido recibido (claves raíz: {top_keys})")
         except Exception:
-            return headers, f"El endpoint de login '{login_url}' no devolvió JSON válido."
+            msg = f"El endpoint de login '{login_url}' no devolvió JSON válido."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
 
         token_path = str(auth_cfg.get("token_path", "") or "").strip()
         token_value = None
+        matched_path = token_path
         if token_path:
             token_value = extract_by_path(body, token_path)
         else:
@@ -244,18 +287,150 @@ def resolve_api_auth_headers(config, base_url=None, timeout=15):
                 val = extract_by_path(body, candidate)
                 if isinstance(val, str) and val.strip():
                     token_value = val.strip()
+                    matched_path = candidate
                     break
 
         if not token_value or not isinstance(token_value, str):
             hint = f" en la ruta '{token_path}'" if token_path else " (rutas probadas: token, access_token, data.token)"
-            return headers, f"Login HTTP {resp.status_code} exitoso, pero no se encontró el token{hint}."
+            msg = f"Login HTTP {resp.status_code} exitoso, pero no se encontró el token{hint}."
+            _log(f"[ERROR] {msg}")
+            return headers, msg
 
         header_name = str(auth_cfg.get("header_name") or "Authorization").strip()
         prefix = auth_cfg.get("token_prefix", "Bearer")
-        headers[header_name] = _format_auth_header_value(token_value, prefix)
+        formatted = _format_auth_header_value(token_value, prefix)
+        headers[header_name] = formatted
+        _log(f"[OK] Token extraído de '{matched_path}' -> {header_name}: {_mask_secret(formatted)}")
         return headers, None
 
-    return headers, f"Modo de autenticación no reconocido: '{mode}'."
+    msg = f"Modo de autenticación no reconocido: '{mode}'."
+    _log(f"[ERROR] {msg}")
+    return headers, msg
+
+
+def run_auth_connection_test(config, timeout=12):
+    """
+    Ejecuta una prueba real de conectividad/autenticación para la modalidad configurada
+    y devuelve (ok: bool, command_label: str, terminal_output: str).
+    """
+    auth_cfg = (config or {}).get("auth", {}) if isinstance(config, dict) else {}
+    target_url = str((config or {}).get("target_url") or "http://127.0.0.1:8000").strip()
+    origin = normalize_origin(target_url)
+    mode = detect_auth_mode(auth_cfg)
+    cmd_label = f"auth-test --mode {mode} --target {origin}"
+    logs = [f"$ {cmd_label}", f"[INFO] Modalidad activa: {mode}"]
+
+    if mode == "none":
+        logs.append("[WARN] La autenticación está deshabilitada.")
+        return False, cmd_label, "\n".join(logs)
+
+    if mode == "ui":
+        login_url = str(auth_cfg.get("login_url", "") or "").strip()
+        user_sel = str(auth_cfg.get("username_selector", "") or "").strip()
+        pass_sel = str(auth_cfg.get("password_selector", "") or "").strip()
+        submit_sel = str(auth_cfg.get("submit_selector", "") or "").strip()
+        creds = auth_cfg.get("credentials", {}) if isinstance(auth_cfg.get("credentials"), dict) else {}
+        user_val = str(creds.get("user", "") or "")
+        pass_val = str(creds.get("pass", "") or "")
+
+        missing = [
+            name for name, val in (
+                ("URL de Login", login_url),
+                ("Selector de Usuario", user_sel),
+                ("Selector de Contraseña", pass_sel),
+                ("Selector Botón Submit", submit_sel),
+                ("Usuario", user_val),
+                ("Contraseña", pass_val),
+            ) if not val
+        ]
+        if missing:
+            logs.append(f"[ERROR] Faltan campos requeridos para UI: {', '.join(missing)}")
+            return False, cmd_label, "\n".join(logs)
+
+        try:
+            from playwright.sync_api import sync_playwright
+        except Exception as exc:
+            logs.append(f"[ERROR] Playwright no disponible: {exc}")
+            return False, cmd_label, "\n".join(logs)
+
+        full_login_url = build_endpoint_url(origin, login_url)
+        logs.append(f"[STEP 1] Iniciando Chromium headless (Playwright)...")
+        t0 = time.perf_counter()
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                context = browser.new_context(viewport={"width": 1280, "height": 720})
+                page = context.new_page()
+                logs.append(f"[STEP 2] Navegando a {full_login_url}...")
+                resp = page.goto(full_login_url, wait_until="domcontentloaded", timeout=int(timeout * 1000))
+                status = resp.status if resp else "N/A"
+                logs.append(f"[INFO] Página cargada (HTTP {status})")
+                if resp and resp.status >= 400:
+                    browser.close()
+                    logs.append(f"[ERROR] La página de login respondió HTTP {resp.status}.")
+                    return False, cmd_label, "\n".join(logs)
+
+                logs.append(f"[STEP 3] Llenando usuario ({user_sel}) y contraseña ({pass_sel})...")
+                page.fill(user_sel, user_val, timeout=5000)
+                page.fill(pass_sel, pass_val, timeout=5000)
+                logs.append(f"[STEP 4] Pulsando submit ({submit_sel})...")
+                page.click(submit_sel, timeout=5000)
+                try:
+                    page.wait_for_load_state("networkidle", timeout=int(timeout * 1000))
+                except Exception:
+                    pass
+                cookies = context.cookies()
+                final_url = page.url
+                elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                browser.close()
+
+            logs.append(f"[STEP 5] Flujo completado en {elapsed_ms} ms | URL actual: {final_url}")
+            logs.append(f"[INFO] Cookies registradas en sesión: {len(cookies)}")
+            logs.append("[RESULT] PASS - Formulario web enviado y sesión procesada correctamente.")
+            return True, cmd_label, "\n".join(logs)
+        except Exception as exc:
+            logs.append(f"[ERROR] Fallo durante prueba UI con Playwright: {exc}")
+            logs.append("[RESULT] FAIL - No se pudo completar el inicio de sesión por interfaz.")
+            return False, cmd_label, "\n".join(logs)
+
+    # Modalidades API / Backend: bearer_token, api_login, api_key, basic
+    headers, auth_err = resolve_api_auth_headers(config, target_url, timeout=timeout, trace=logs)
+    if auth_err:
+        logs.append("[RESULT] FAIL - No se pudieron validar las credenciales.")
+        return False, cmd_label, "\n".join(logs)
+
+    # Si hay algún endpoint GET en api_contracts, usarlo para verificar aceptación real del header; si no, probar target_url
+    contracts = get_valid_contracts(config)
+    probe_url = None
+    for c in contracts:
+        if normalize_method(c.get("method", "GET")) == "GET":
+            probe_url = build_endpoint_url(origin, c.get("endpoint"))
+            break
+    if not probe_url and mode != "api_login":
+        probe_url = build_endpoint_url(origin, target_url)
+
+    if probe_url:
+        logs.append(f"[STEP 5] Verificando aceptación del encabezado con GET -> {probe_url}")
+        t1 = time.perf_counter()
+        try:
+            probe_resp = requests.get(probe_url, headers=headers, timeout=timeout)
+            probe_ms = int((time.perf_counter() - t1) * 1000)
+            logs.append(f"[INFO] Respuesta de verificación: HTTP {probe_resp.status_code} ({probe_ms} ms)")
+            if probe_resp.status_code in (401, 403):
+                logs.append("[ERROR] El servidor rechazó las credenciales (HTTP 401/403).")
+                logs.append("[RESULT] FAIL - Conexión realizada, pero acceso no autorizado.")
+                return False, cmd_label, "\n".join(logs)
+            if probe_resp.status_code >= 500:
+                logs.append(f"[ERROR] Error del servidor al verificar endpoint (HTTP {probe_resp.status_code}).")
+                logs.append("[RESULT] FAIL - Error interno del servidor destino.")
+                return False, cmd_label, "\n".join(logs)
+        except Exception as exc:
+            logs.append(f"[ERROR] No se pudo conectar a '{probe_url}': {exc}")
+            logs.append("[RESULT] FAIL - Error de conexión hacia el servidor.")
+            return False, cmd_label, "\n".join(logs)
+
+    logs.append("[RESULT] PASS - Autenticación verificada sin errores.")
+    return True, cmd_label, "\n".join(logs)
 
 
 def _send_via_requests(session, method, url, headers, payload, timeout=15):

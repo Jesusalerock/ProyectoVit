@@ -10,6 +10,7 @@ from api_contract_validator import (
     normalize_expected_status,
     normalize_method,
     parse_json_payload,
+    run_auth_connection_test,
 )
 from auth_manager import load_user_config, save_user_config
 
@@ -119,6 +120,7 @@ def _init_state(cfg):
     st.session_state["cfg_auth_submit_sel"] = str(auth_cfg.get("submit_selector", "") or "")
     st.session_state["cfg_auth_user"] = str(creds.get("user", "") or "")
     st.session_state["cfg_auth_pass"] = str(creds.get("pass", "") or "")
+    st.session_state.pop("cfg_auth_test_result", None)
     st.session_state["cfg_synced"] = True
 
 
@@ -450,6 +452,27 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
     if validation_errors:
         for err in validation_errors:
             st.error(f"⚠️ {err}")
+
+    if auth_active:
+        if st.button("🧪 Testing", key="cfg_auth_test_btn", use_container_width=True):
+            with st.spinner("Probando conexión de autenticación..."):
+                ok, cmd_label, log_text = run_auth_connection_test(payload)
+                st.session_state["cfg_auth_test_result"] = (ok, cmd_label, log_text)
+
+        if "cfg_auth_test_result" in st.session_state:
+            ok, cmd_label, log_text = st.session_state["cfg_auth_test_result"]
+            if ok:
+                st.success("✅ Prueba de autenticación completada sin problemas.")
+            else:
+                st.error("❌ La prueba de autenticación falló. Revisa la salida de la terminal:")
+            st.markdown(
+                f'<div class="vit-terminal-header">'
+                f'<div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>'
+                f'<span>consola-qa@vit-lab:~$ {cmd_label}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+            st.code(log_text, language="bash")
 
     with st.expander("👁️ Ver archivo JSON generado (`qa.config.json`)"):
         st.code(json.dumps(payload, indent=4, ensure_ascii=False), language="json")

@@ -87,7 +87,7 @@ def _logout_current_user():
     token = st.session_state.get("auth_session_token") or st.query_params.get("session")
     if token:
         revoke_session(str(token))
-    for k in ("auth_session_token", "auth_user", "cfg_synced", "cfg_synced_user", "cfg_api_editor"):
+    for k in ("auth_session_token", "auth_user", "cfg_synced", "cfg_synced_user", "cfg_api_editor", "show_admin_panel"):
         st.session_state.pop(k, None)
     st.query_params.pop("session", None)
     st.rerun()
@@ -262,6 +262,14 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
+    if current_user.get("role") == "admin":
+        st.markdown("<div style='margin-top: 1.5rem;'></div>", unsafe_allow_html=True)
+        in_admin = bool(st.session_state.get("show_admin_panel", False))
+        admin_btn_label = "← Volver a Utilidades QA" if in_admin else "🛡️ Administración"
+        if st.button(admin_btn_label, key="sidebar_admin_nav_btn", use_container_width=True):
+            st.session_state["show_admin_panel"] = not in_admin
+            st.rerun()
+
 # 5. Carga Dinámica de Reporte JSON y Telemetría (aislado por usuario)
 report_path = workspace["report_path"]
 report = {}
@@ -321,194 +329,156 @@ kpi_html = (
 )
 st.markdown(kpi_html, unsafe_allow_html=True)
 
-# 6. Pestañas de Navegación
+# 6. Pestañas de Navegación (o Panel de Administración desde la barra lateral)
 SHOW_MODULES_TAB = False
 is_admin = current_user.get("role") == "admin"
-tab_labels = []
-if SHOW_MODULES_TAB:
-    tab_labels.append("🚀 Módulos de Ejecución de Pruebas")
-tab_labels.extend([
-    "🎨 Auditoría WCAG 2.1 y Evidencias Visuales",
-    "📄 Reportes",
-    "⚙️ Configuración",
-])
-if is_admin:
-    tab_labels.append("🛡️ Administración")
 
-rendered_tabs = dict(zip(tab_labels, st.tabs(tab_labels)))
-tab_control = rendered_tabs.get("🚀 Módulos de Ejecución de Pruebas")
-tab_wcag = rendered_tabs["🎨 Auditoría WCAG 2.1 y Evidencias Visuales"]
-tab_reports = rendered_tabs["📄 Reportes"]
-tab_config = rendered_tabs["⚙️ Configuración"]
-tab_admin = rendered_tabs.get("🛡️ Administración")
+if is_admin and st.session_state.get("show_admin_panel", False):
+    if st.button("← Volver a Herramientas QA", key="main_back_from_admin"):
+        st.session_state["show_admin_panel"] = False
+        st.rerun()
+    render_admin_panel(current_user)
+else:
+    tab_labels = []
+    if SHOW_MODULES_TAB:
+        tab_labels.append("🚀 Módulos de Ejecución de Pruebas")
+    tab_labels.extend([
+        "🎨 Auditoría WCAG 2.1 y Evidencias Visuales",
+        "📄 Reportes",
+        "⚙️ Configuración",
+    ])
 
-def render_terminal_header(cmd_title):
-    st.markdown(f"""
-    <div class="vit-terminal-header">
-        <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
-        <span>consola-qa@vit-lab:~$ {cmd_title}</span>
-    </div>
-    """, unsafe_allow_html=True)
+    rendered_tabs = dict(zip(tab_labels, st.tabs(tab_labels)))
+    tab_control = rendered_tabs.get("🚀 Módulos de Ejecución de Pruebas")
+    tab_wcag = rendered_tabs["🎨 Auditoría WCAG 2.1 y Evidencias Visuales"]
+    tab_reports = rendered_tabs["📄 Reportes"]
+    tab_config = rendered_tabs["⚙️ Configuración"]
 
-def render_section_card(title, desc):
-    is_dark = st.session_state.get("vit_dark_mode", False)
-    bg = "#131E32" if is_dark else "#E8EEF5"
-    border = "#1E293B" if is_dark else "#C4D0DF"
-    t_color = "#F8FAFC" if is_dark else "#0B2545"
-    d_color = "#94A3B8" if is_dark else "#475569"
-    st.markdown(f"""
-    <div class="vit-section-card" style="background-color: {bg} !important; border: 1px solid {border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
-        <div class="vit-section-title" style="color: {t_color} !important; font-weight: 700; font-size: 0.95rem;">{title}</div>
-        <div class="vit-section-desc" style="color: {d_color} !important; font-size: 0.8rem; margin-top: 2px;">{desc}</div>
-    </div>
-    """, unsafe_allow_html=True)
-
-# TAB 1: Lanzador Modular de Pruebas
-if tab_control is not None:
-    with tab_control:
-        render_section_card(
-            "Ejecución Automatizada de Módulos",
-            "Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:"
-        )
-        col_a, col_b, col_c = st.columns(3)
-        if col_a.button("▶️ Ejecutar Contratos API", use_container_width=True):
-            render_terminal_header("pytest tests/contract/ -v --tb=short")
-            with st.spinner(f"Validando contratos API de @{current_user['username']}..."):
-                res = subprocess.run(
-                    [sys.executable, "-m", "pytest", "tests/contract/", "-v", "--tb=short"],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    env=workspace_env,
-                )
-                st.success("✅ Validación de Contratos API Finalizada") if res.returncode == 0 else st.error("❌ Fallo en Contratos API")
-                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
-
-        if col_b.button("▶️ Ejecutar Integración DB (PostgreSQL)", use_container_width=True):
-            render_terminal_header("pytest tests/integration/ -v -s --tb=short")
-            with st.spinner("Verificando integración DB configurada..."):
-                res = subprocess.run(
-                    [sys.executable, "-m", "pytest", "tests/integration/", "-v", "-s", "--tb=short"],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    env=workspace_env,
-                )
-                st.success("✅ Integración DB Verificada") if res.returncode == 0 else st.error("❌ Error en Integración DB")
-                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
-
-        if col_c.button("▶️ Auditar Accesibilidad (WCAG 2.1)", use_container_width=True):
-            render_terminal_header(f"python wcag_audits/audit_consolidated.py {target_url}")
-            with st.spinner(f"Inspeccionando DOM con Playwright ({target_url})..."):
-                res = subprocess.run(
-                    [sys.executable, "wcag_audits/audit_consolidated.py", target_url],
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    env=workspace_env,
-                )
-                st.success("✅ Auditoría WCAG Finalizada") if res.returncode == 0 else st.error("❌ Error al auditar la URL objetivo")
-                st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="text")
-
-# TAB 2: Auditoría WCAG y Evidencias
-with tab_wcag:
-    render_section_card(
-        "Análisis de Accesibilidad Web (WCAG 2.1 AA) e Inspección Cromática",
-        "Inspección cromática, semántica accesible y mantenibilidad sobre la URL activa."
-    )
-    if not report:
-        st.info("ℹ️ Aún no has ejecutado una auditoría consolidada en tu espacio de trabajo. Ve a **📄 Reportes** o **⚙️ Configuración** para ejecutar tu primer dictamen.")
-    elif fallos:
-        st.markdown("##### ⚠️ Hallazgos Detectados en el DOM:")
-        df_fallos = pd.DataFrame(fallos)
-        cols_mostrar = [c for c in ["criterio", "elemento", "ratio_medido", "ratio_requerido", "estado", "severidad", "sugerencia"] if c in df_fallos.columns]
-        st.dataframe(df_fallos[cols_mostrar], use_container_width=True)
-    else:
-        st.success("🎉 Conformidad Total: No se registran fallos de accesibilidad.")
-
-    st.markdown("---")
-    col_chart1, col_chart2 = st.columns([2, 1])
-    pass_count = resumen.get("elementos_pass", 0)
-    fail_count = resumen.get("elementos_fail_o_warning", 0)
-    total_dom = resumen.get("elementos_dom_auditados", 0)
-
-    with col_chart1:
-        st.markdown("##### 📊 Distribución de Nodos Evaluados")
-        df_sum = pd.DataFrame({"Resultado": ["PASS (Conformes)", "FAIL / WARNING"], "Elementos": [pass_count, fail_count]})
-        st.bar_chart(df_sum.set_index("Resultado"), color=["#0B2545"])
-
-    with col_chart2:
-        st.markdown("##### 🎯 Dictamen de Cumplimiento")
-        if not report:
-            cumplimiento_str = "N/A"
-            st_color = "#64748B"
-            st_text = "SIN AUDITORÍA PREVIA"
-        else:
-            cumplimiento = round((pass_count / max(1, total_dom)) * 100, 1)
-            cumplimiento_str = f"{cumplimiento}%"
-            st_color = "#15803D" if cumplimiento >= 80 else ("#B45309" if cumplimiento >= 60 else "#C8102E")
-            st_text = "NIVEL DE CALIDAD ÓPTIMO" if cumplimiento >= 80 else "REQUIERE CORRECCIÓN"
+    def render_terminal_header(cmd_title):
         st.markdown(f"""
-        <div class="vit-compliance-card">
-            <div class="vit-compliance-label">Conformidad Estimada DOM</div>
-            <div class="vit-compliance-value" style="color: {st_color};">{cumplimiento_str}</div>
-            <div style="display: inline-block; background: {st_color}15; color: {st_color}; border: 1px solid {st_color}40; padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">{st_text}</div>
-            <div class="vit-compliance-criteria">Criterios evaluados: WCAG 1.1.1, 1.3.1, 1.4.3, 4.1.2 y Modularidad.</div>
+        <div class="vit-terminal-header">
+            <div class="terminal-dots"><span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span></div>
+            <span>consola-qa@vit-lab:~$ {cmd_title}</span>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("---")
-    st.markdown("##### 🖼️ Evidencias Fotográficas de la Interfaz (Playwright Engine)")
-    SHOW_NATIVE_SCREENSHOT_BTN = False
-    if SHOW_NATIVE_SCREENSHOT_BTN and st.button("📸 Capturar Pantalla Nativa en Tiempo Real", use_container_width=True):
-        with st.spinner(f"Disparando navegador Playwright para {target_url}..."):
-            res = subprocess.run(
-                [sys.executable, "take_screenshot.py", target_url],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                env=workspace_env,
+    def render_section_card(title, desc):
+        is_dark = st.session_state.get("vit_dark_mode", False)
+        bg = "#131E32" if is_dark else "#E8EEF5"
+        border = "#1E293B" if is_dark else "#C4D0DF"
+        t_color = "#F8FAFC" if is_dark else "#0B2545"
+        d_color = "#94A3B8" if is_dark else "#475569"
+        st.markdown(f"""
+        <div class="vit-section-card" style="background-color: {bg} !important; border: 1px solid {border} !important; border-radius: 8px; padding: 14px 18px; margin-bottom: 16px;">
+            <div class="vit-section-title" style="color: {t_color} !important; font-weight: 700; font-size: 0.95rem;">{title}</div>
+            <div class="vit-section-desc" style="color: {d_color} !important; font-size: 0.8rem; margin-top: 2px;">{desc}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # TAB 1: Lanzador Modular de Pruebas
+    if tab_control is not None:
+        with tab_control:
+            render_section_card(
+                "Ejecución Automatizada de Módulos",
+                "Dispara verificaciones modulares contra el ecosistema objetivo en tiempo real:"
             )
-            if res.returncode == 0:
-                st.success("✅ Evidencia fotográfica actualizada.")
-                st.rerun()
+            col_a, col_b, col_c = st.columns(3)
+            if col_a.button("▶️ Ejecutar Contratos API", use_container_width=True):
+                render_terminal_header("pytest tests/contract/ -v --tb=short")
+                with st.spinner(f"Validando contratos API de @{current_user['username']}..."):
+                    res = subprocess.run(
+                        [sys.executable, "-m", "pytest", "tests/contract/", "-v", "--tb=short"],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env=workspace_env,
+                    )
+                    st.success("✅ Validación de Contratos API Finalizada") if res.returncode == 0 else st.error("❌ Fallo en Contratos API")
+                    st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
+
+            if col_b.button("▶️ Ejecutar Integración DB (PostgreSQL)", use_container_width=True):
+                render_terminal_header("pytest tests/integration/ -v -s --tb=short")
+                with st.spinner("Verificando integración DB configurada..."):
+                    res = subprocess.run(
+                        [sys.executable, "-m", "pytest", "tests/integration/", "-v", "-s", "--tb=short"],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env=workspace_env,
+                    )
+                    st.success("✅ Integración DB Verificada") if res.returncode == 0 else st.error("❌ Error en Integración DB")
+                    st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
+
+            if col_c.button("▶️ Auditar Accesibilidad (WCAG 2.1)", use_container_width=True):
+                render_terminal_header(f"python wcag_audits/audit_consolidated.py {target_url}")
+                with st.spinner(f"Inspeccionando DOM con Playwright ({target_url})..."):
+                    res = subprocess.run(
+                        [sys.executable, "wcag_audits/audit_consolidated.py", target_url],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env=workspace_env,
+                    )
+                    st.success("✅ Auditoría WCAG Finalizada") if res.returncode == 0 else st.error("❌ Error al auditar la URL objetivo")
+                    st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="text")
+
+    # TAB 2: Auditoría WCAG y Evidencias
+    with tab_wcag:
+        render_section_card(
+            "Análisis de Accesibilidad Web (WCAG 2.1 AA) e Inspección Cromática",
+            "Inspección cromática, semántica accesible y mantenibilidad sobre la URL activa."
+        )
+        if not report:
+            st.info("ℹ️ Aún no has ejecutado una auditoría consolidada en tu espacio de trabajo. Ve a **📄 Reportes** o **⚙️ Configuración** para ejecutar tu primer dictamen.")
+        elif fallos:
+            st.markdown("##### ⚠️ Hallazgos Detectados en el DOM:")
+            df_fallos = pd.DataFrame(fallos)
+            cols_mostrar = [c for c in ["criterio", "elemento", "ratio_medido", "ratio_requerido", "estado", "severidad", "sugerencia"] if c in df_fallos.columns]
+            st.dataframe(df_fallos[cols_mostrar], use_container_width=True)
+        else:
+            st.success("🎉 Conformidad Total: No se registran fallos de accesibilidad.")
+
+        st.markdown("---")
+        col_chart1, col_chart2 = st.columns([2, 1])
+        pass_count = resumen.get("elementos_pass", 0)
+        fail_count = resumen.get("elementos_fail_o_warning", 0)
+        total_dom = resumen.get("elementos_dom_auditados", 0)
+
+        with col_chart1:
+            st.markdown("##### 📊 Distribución de Nodos Evaluados")
+            df_sum = pd.DataFrame({"Resultado": ["PASS (Conformes)", "FAIL / WARNING"], "Elementos": [pass_count, fail_count]})
+            st.bar_chart(df_sum.set_index("Resultado"), color=["#0B2545"])
+
+        with col_chart2:
+            st.markdown("##### 🎯 Dictamen de Cumplimiento")
+            if not report:
+                cumplimiento_str = "N/A"
+                st_color = "#64748B"
+                st_text = "SIN AUDITORÍA PREVIA"
             else:
-                st.error(f"❌ Error al capturar pantalla: {res.stderr or res.stdout}")
+                cumplimiento = round((pass_count / max(1, total_dom)) * 100, 1)
+                cumplimiento_str = f"{cumplimiento}%"
+                st_color = "#15803D" if cumplimiento >= 80 else ("#B45309" if cumplimiento >= 60 else "#C8102E")
+                st_text = "NIVEL DE CALIDAD ÓPTIMO" if cumplimiento >= 80 else "REQUIERE CORRECCIÓN"
+            st.markdown(f"""
+            <div class="vit-compliance-card">
+                <div class="vit-compliance-label">Conformidad Estimada DOM</div>
+                <div class="vit-compliance-value" style="color: {st_color};">{cumplimiento_str}</div>
+                <div style="display: inline-block; background: {st_color}15; color: {st_color}; border: 1px solid {st_color}40; padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">{st_text}</div>
+                <div class="vit-compliance-criteria">Criterios evaluados: WCAG 1.1.1, 1.3.1, 1.4.3, 4.1.2 y Modularidad.</div>
+            </div>
+            """, unsafe_allow_html=True)
 
-    col_ant, col_des = st.columns(2)
-    path_ant = os.path.join(workspace["screenshots_dir"], "1_antes_faker.png")
-    path_des = os.path.join(workspace["screenshots_dir"], "2_despues_faker.png")
-    path_nat = os.path.join(workspace["screenshots_dir"], "vista_principal_nativa.png")
-    with col_ant:
-        if os.path.exists(path_ant):
-            st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">EVIDENCIA #1 • ESTADO INICIAL</span></div>', unsafe_allow_html=True)
-            st.image(path_ant, caption="1. Estado Inicial del Formulario", use_container_width=True)
-    with col_des:
-        if os.path.exists(path_des):
-            st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">EVIDENCIA #2 • TRAS INYECCIÓN FAKER</span></div>', unsafe_allow_html=True)
-            st.image(path_des, caption="2. Estado Posterior tras Faker", use_container_width=True)
-    if os.path.exists(path_nat):
-        st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">CAPTURA NATIVA EN TIEMPO REAL</span></div>', unsafe_allow_html=True)
-        st.image(path_nat, caption=f"Captura nativa ({target_url})", use_container_width=True)
-
-# TAB 3: Reportes Consolidados
-with tab_reports:
-    render_section_card(
-        "Auditoría Consolidada",
-        "Generación del expediente técnico general sobre la URL activa definida en qa.config.json."
-    )
-    col_run, col_down = st.columns([2, 1])
-    with col_run:
-        st.markdown(f"##### ⚙️ Escaneo General Dinámico (`{target_url}`)")
-        if st.button("📊 Ejecutar Dictamen Completo para URL Objetivo", use_container_width=True):
-            render_terminal_header(f"python generate_qa_report.py {target_url}")
-            with st.spinner(f"Auditando `{target_url}`..."):
+        st.markdown("---")
+        st.markdown("##### 🖼️ Evidencias Fotográficas de la Interfaz (Playwright Engine)")
+        SHOW_NATIVE_SCREENSHOT_BTN = False
+        if SHOW_NATIVE_SCREENSHOT_BTN and st.button("📸 Capturar Pantalla Nativa en Tiempo Real", use_container_width=True):
+            with st.spinner(f"Disparando navegador Playwright para {target_url}..."):
                 res = subprocess.run(
-                    [sys.executable, "generate_qa_report.py", target_url],
+                    [sys.executable, "take_screenshot.py", target_url],
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
@@ -516,56 +486,93 @@ with tab_reports:
                     env=workspace_env,
                 )
                 if res.returncode == 0:
-                    st.success("¡Dictamen consolidado generado con éxito!")
-                    st.text_area("Telemetría de Ejecución (stdout)", res.stdout, height=220)
+                    st.success("✅ Evidencia fotográfica actualizada.")
                     st.rerun()
                 else:
-                    st.error("❌ Error en la auditoría general:")
-                    st.text_area("Registro de Fallos (stderr)", res.stderr, height=220)
+                    st.error(f"❌ Error al capturar pantalla: {res.stderr or res.stdout}")
 
-    with col_down:
-        st.markdown("##### 📥 Exportación Oficial")
-        json_bytes = json.dumps(report if report else {"info": "Sin datos"}, indent=4, ensure_ascii=False).encode("utf-8")
-        st.download_button(
-            label="📥 Descargar Dictamen Técnico JSON",
-            data=json_bytes,
-            file_name=f"dictamen_qa_vit_{current_user['username']}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-            mime="application/json",
-            use_container_width=True
+        col_ant, col_des = st.columns(2)
+        path_ant = os.path.join(workspace["screenshots_dir"], "1_antes_faker.png")
+        path_des = os.path.join(workspace["screenshots_dir"], "2_despues_faker.png")
+        path_nat = os.path.join(workspace["screenshots_dir"], "vista_principal_nativa.png")
+        with col_ant:
+            if os.path.exists(path_ant):
+                st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">EVIDENCIA #1 • ESTADO INICIAL</span></div>', unsafe_allow_html=True)
+                st.image(path_ant, caption="1. Estado Inicial del Formulario", use_container_width=True)
+        with col_des:
+            if os.path.exists(path_des):
+                st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">EVIDENCIA #2 • TRAS INYECCIÓN FAKER</span></div>', unsafe_allow_html=True)
+                st.image(path_des, caption="2. Estado Posterior tras Faker", use_container_width=True)
+        if os.path.exists(path_nat):
+            st.markdown('<div class="vit-evidence-card"><span class="vit-evidence-badge">CAPTURA NATIVA EN TIEMPO REAL</span></div>', unsafe_allow_html=True)
+            st.image(path_nat, caption=f"Captura nativa ({target_url})", use_container_width=True)
+
+    # TAB 3: Reportes Consolidados
+    with tab_reports:
+        render_section_card(
+            "Auditoría Consolidada",
+            "Generación del expediente técnico general sobre la URL activa definida en qa.config.json."
         )
+        col_run, col_down = st.columns([2, 1])
+        with col_run:
+            st.markdown(f"##### ⚙️ Escaneo General Dinámico (`{target_url}`)")
+            if st.button("📊 Ejecutar Dictamen Completo para URL Objetivo", use_container_width=True):
+                render_terminal_header(f"python generate_qa_report.py {target_url}")
+                with st.spinner(f"Auditando `{target_url}`..."):
+                    res = subprocess.run(
+                        [sys.executable, "generate_qa_report.py", target_url],
+                        capture_output=True,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        env=workspace_env,
+                    )
+                    if res.returncode == 0:
+                        st.success("¡Dictamen consolidado generado con éxito!")
+                        st.text_area("Telemetría de Ejecución (stdout)", res.stdout, height=220)
+                        st.rerun()
+                    else:
+                        st.error("❌ Error en la auditoría general:")
+                        st.text_area("Registro de Fallos (stderr)", res.stderr, height=220)
 
-    if pact_resultados:
-        st.markdown("---")
-        st.markdown("##### 📑 Detalle por Endpoint de Contratos API")
-        df_pact = pd.DataFrame([
-            {
-                "Método": r.get("metodo", "GET"),
-                "Endpoint": r.get("endpoint") or r.get("ruta", ""),
-                "Estado": r.get("estado", "N/A"),
-                "HTTP": (
-                    f"{r.get('http_status')} (esp. {r.get('http_esperado', 200)})"
-                    if r.get("http_status") is not None
-                    else "ERR"
-                ),
-                "Campos Faltantes": ", ".join(r.get("campos_faltantes", [])) or "Ninguno",
-                "Detalle": r.get("razon", ""),
-            }
-            for r in pact_resultados
-        ])
-        st.dataframe(df_pact, use_container_width=True, hide_index=True)
+        with col_down:
+            st.markdown("##### 📥 Exportación Oficial")
+            json_bytes = json.dumps(report if report else {"info": "Sin datos"}, indent=4, ensure_ascii=False).encode("utf-8")
+            st.download_button(
+                label="📥 Descargar Dictamen Técnico JSON",
+                data=json_bytes,
+                file_name=f"dictamen_qa_vit_{current_user['username']}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
+                mime="application/json",
+                use_container_width=True
+            )
 
-# TAB 4: Configuración Dinámica Unificada (aislada por usuario)
-with tab_config:
-    render_config_editor(
-        config_path=workspace["config_path"],
-        user=current_user,
-        workspace_env=workspace_env,
-    )
+        if pact_resultados:
+            st.markdown("---")
+            st.markdown("##### 📑 Detalle por Endpoint de Contratos API")
+            df_pact = pd.DataFrame([
+                {
+                    "Método": r.get("metodo", "GET"),
+                    "Endpoint": r.get("endpoint") or r.get("ruta", ""),
+                    "Estado": r.get("estado", "N/A"),
+                    "HTTP": (
+                        f"{r.get('http_status')} (esp. {r.get('http_esperado', 200)})"
+                        if r.get("http_status") is not None
+                        else "ERR"
+                    ),
+                    "Campos Faltantes": ", ".join(r.get("campos_faltantes", [])) or "Ninguno",
+                    "Detalle": r.get("razon", ""),
+                }
+                for r in pact_resultados
+            ])
+            st.dataframe(df_pact, use_container_width=True, hide_index=True)
 
-# TAB 5: Administración (solo visible para administradores)
-if tab_admin is not None:
-    with tab_admin:
-        render_admin_panel(current_user)
+    # TAB 4: Configuración Dinámica Unificada (aislada por usuario)
+    with tab_config:
+        render_config_editor(
+            config_path=workspace["config_path"],
+            user=current_user,
+            workspace_env=workspace_env,
+        )
 
 # 7. Pie de Página Institucional (VIT)
 footer_html = (
