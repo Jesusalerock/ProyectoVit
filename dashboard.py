@@ -371,22 +371,26 @@ with tab_control:
                 [sys.executable, "-m", "pytest", "tests/contract/", "-v", "--tb=short"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 env=workspace_env,
             )
             st.success("✅ Validación de Contratos API Finalizada") if res.returncode == 0 else st.error("❌ Fallo en Contratos API")
-            st.code(res.stdout + "\n" + res.stderr, language="bash")
+            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
 
     if col_b.button("▶️ Ejecutar Integración DB (PostgreSQL)", use_container_width=True):
-        render_terminal_header("pytest tests/integration/ -s")
-        with st.spinner("Verificando persistencia en PostgreSQL con datos sintéticos..."):
+        render_terminal_header("pytest tests/integration/ -v -s --tb=short")
+        with st.spinner("Verificando integración DB configurada..."):
             res = subprocess.run(
-                [sys.executable, "-m", "pytest", "tests/integration/", "-s"],
+                [sys.executable, "-m", "pytest", "tests/integration/", "-v", "-s", "--tb=short"],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 env=workspace_env,
             )
-            st.success("✅ Persistencia Verificada") if res.returncode == 0 else st.error("❌ Error DB")
-            st.code(res.stdout + "\n" + res.stderr, language="bash")
+            st.success("✅ Integración DB Verificada") if res.returncode == 0 else st.error("❌ Error en Integración DB")
+            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="bash")
 
     if col_c.button("▶️ Auditar Accesibilidad (WCAG 2.1)", use_container_width=True):
         render_terminal_header(f"python wcag_audits/audit_consolidated.py {target_url}")
@@ -395,10 +399,12 @@ with tab_control:
                 [sys.executable, "wcag_audits/audit_consolidated.py", target_url],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 env=workspace_env,
             )
-            st.info("Auditoría Finalizada")
-            st.code(res.stdout + "\n" + res.stderr, language="text")
+            st.success("✅ Auditoría WCAG Finalizada") if res.returncode == 0 else st.error("❌ Error al auditar la URL objetivo")
+            st.code((res.stdout or "") + "\n" + (res.stderr or ""), language="text")
 
 # TAB 2: Auditoría WCAG y Evidencias
 with tab_wcag:
@@ -406,7 +412,9 @@ with tab_wcag:
         "Análisis de Accesibilidad Web (WCAG 2.1 AA) e Inspección Cromática",
         "Inspección cromática, semántica accesible y mantenibilidad sobre la URL activa."
     )
-    if fallos:
+    if not report:
+        st.info("ℹ️ Aún no has ejecutado una auditoría consolidada en tu espacio de trabajo. Ve a **📄 Reportes** o **⚙️ Configuración** para ejecutar tu primer dictamen.")
+    elif fallos:
         st.markdown("##### ⚠️ Hallazgos Detectados en el DOM:")
         df_fallos = pd.DataFrame(fallos)
         cols_mostrar = [c for c in ["criterio", "elemento", "ratio_medido", "ratio_requerido", "estado", "severidad", "sugerencia"] if c in df_fallos.columns]
@@ -427,13 +435,19 @@ with tab_wcag:
 
     with col_chart2:
         st.markdown("##### 🎯 Dictamen de Cumplimiento")
-        cumplimiento = round((pass_count / max(1, total_dom)) * 100, 1)
-        st_color = "#15803D" if cumplimiento >= 80 else ("#B45309" if cumplimiento >= 60 else "#C8102E")
-        st_text = "NIVEL DE CALIDAD ÓPTIMO" if cumplimiento >= 80 else "REQUIERE CORRECCIÓN"
+        if not report:
+            cumplimiento_str = "N/A"
+            st_color = "#64748B"
+            st_text = "SIN AUDITORÍA PREVIA"
+        else:
+            cumplimiento = round((pass_count / max(1, total_dom)) * 100, 1)
+            cumplimiento_str = f"{cumplimiento}%"
+            st_color = "#15803D" if cumplimiento >= 80 else ("#B45309" if cumplimiento >= 60 else "#C8102E")
+            st_text = "NIVEL DE CALIDAD ÓPTIMO" if cumplimiento >= 80 else "REQUIERE CORRECCIÓN"
         st.markdown(f"""
         <div class="vit-compliance-card">
             <div class="vit-compliance-label">Conformidad Estimada DOM</div>
-            <div class="vit-compliance-value" style="color: {st_color};">{cumplimiento}%</div>
+            <div class="vit-compliance-value" style="color: {st_color};">{cumplimiento_str}</div>
             <div style="display: inline-block; background: {st_color}15; color: {st_color}; border: 1px solid {st_color}40; padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">{st_text}</div>
             <div class="vit-compliance-criteria">Criterios evaluados: WCAG 1.1.1, 1.3.1, 1.4.3, 4.1.2 y Modularidad.</div>
         </div>
@@ -447,10 +461,15 @@ with tab_wcag:
                 [sys.executable, "take_screenshot.py", target_url],
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 env=workspace_env,
             )
-            st.success("Evidencia fotográfica actualizada.") if res.returncode == 0 else st.error(f"Error: {res.stderr}")
-            st.rerun()
+            if res.returncode == 0:
+                st.success("✅ Evidencia fotográfica actualizada.")
+                st.rerun()
+            else:
+                st.error(f"❌ Error al capturar pantalla: {res.stderr or res.stdout}")
 
     col_ant, col_des = st.columns(2)
     path_ant = os.path.join(workspace["screenshots_dir"], "1_antes_faker.png")
@@ -484,6 +503,8 @@ with tab_reports:
                     [sys.executable, "generate_qa_report.py", target_url],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     env=workspace_env,
                 )
                 if res.returncode == 0:

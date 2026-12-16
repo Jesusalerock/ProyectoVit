@@ -474,6 +474,8 @@ def render_config_editor(config_path=CONFIG_PATH_DEFAULT, user=None, workspace_e
                     [sys.executable, "generate_qa_report.py", active_url],
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     env=workspace_env,
                 )
                 if res.returncode == 0:

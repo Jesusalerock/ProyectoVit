@@ -661,6 +661,7 @@ def build_workspace_env(workspace):
     env["QA_CONFIG_PATH"] = workspace["config_path"]
     env["QA_REPORT_PATH"] = workspace["report_path"]
     env["QA_SCREENSHOTS_DIR"] = workspace["screenshots_dir"]
+    env["PYTHONIOENCODING"] = "utf-8"
     return env
 
 
